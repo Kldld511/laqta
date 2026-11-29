@@ -1,0 +1,105 @@
+<Window x:Class="Laqta.InstallWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Laqta Setup" Width="580" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Foreground="{StaticResource TextBrush}" FontFamily="Segoe UI" FontSize="13.5" UseLayoutRounding="True"
+        Icon="Assets/icon.ico" MouseLeftButtonDown="Window_MouseLeftButtonDown">
+    <Border Margin="16" Background="{StaticResource BgBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+            CornerRadius="18" ClipToBounds="True">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.5" Color="Black" />
+        </Border.Effect>
+        <Grid>
+            <!-- Soft brand glow behind the header. -->
+            <Ellipse Width="420" Height="260" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,-170,0,0"
+                     Fill="{StaticResource BrandGradient}" Opacity="0.22" IsHitTestVisible="False">
+                <Ellipse.Effect><BlurEffect Radius="90" /></Ellipse.Effect>
+            </Ellipse>
+
+            <StackPanel Margin="32,22,32,28">
+                <!-- Top bar: language + close -->
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource CloseButton}" Content="&#xE8BB;" Width="34" Height="30"
+                            Click="Close_Click" x:Name="XBtn" />
+                    <Button x:Name="LangBtn" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Padding="12,5" Margin="0,0,6,0"
+                            FontSize="12.5" Click="Lang_Click" ToolTip="Language / اللغة">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xF2B7;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
+                                       VerticalAlignment="Center" Margin="0,0,7,0" />
+                            <TextBlock x:Name="LangText" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Grid />
+                </DockPanel>
+
+                <!-- Brand -->
+                <StackPanel HorizontalAlignment="Center" Margin="0,6,0,0">
+                    <Border Width="72" Height="72" CornerRadius="20" Background="{StaticResource BrandGradient}" HorizontalAlignment="Center">
+                        <Border.Effect><DropShadowEffect BlurRadius="26" ShadowDepth="0" Opacity="0.45" Color="#7C5CFF" /></Border.Effect>
+                        <Grid>
+                            <Ellipse Width="36" Height="36" Stroke="White" StrokeThickness="4.5" />
+                            <Ellipse Width="15" Height="15" Fill="#FF5A6E" />
+                        </Grid>
+                    </Border>
+                    <TextBlock Text="{DynamicResource S_InstTitle}" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,0" />
+                    <TextBlock Text="{DynamicResource S_InstSub}" Style="{StaticResource Muted}" Margin="0,5,0,0" TextAlignment="Center"
+                               TextWrapping="Wrap" MaxWidth="420" />
+                </StackPanel>
+
+                <!-- Options (before installing) -->
+                <StackPanel x:Name="OptionsPanel" Margin="0,26,0,0">
+                    <TextBlock Text="{DynamicResource S_InstFolder}" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Content="{DynamicResource S_InstBrowse}"
+                                Padding="16,9" Margin="8,0,0,0" Click="Browse_Click" />
+                        <Border Background="{StaticResource InputBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                                CornerRadius="10" Padding="12,9">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Left" Text="&#xE8B7;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                           Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                <!-- Paths are always left-to-right, also in the Arabic layout. -->
+                                <TextBlock x:Name="FolderText" FlowDirection="LeftToRight" TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center" FontFamily="Segoe UI" />
+                            </DockPanel>
+                        </Border>
+                    </DockPanel>
+                    <TextBlock x:Name="FolderNote" Style="{StaticResource Muted}" FontSize="12" Margin="2,8,0,0" TextWrapping="Wrap" />
+
+                    <Border Background="{StaticResource CardBrush}" CornerRadius="12" Padding="16,6" Margin="0,18,0,0">
+                        <StackPanel>
+                            <DockPanel Margin="0,8">
+                                <CheckBox x:Name="AutostartToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="True" />
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource S_InstAutostart}" />
+                                    <TextBlock Text="{DynamicResource S_InstAutostartSub}" Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DockPanel>
+                            <Border Height="1" Background="{StaticResource LineBrush}" />
+                            <DockPanel Margin="0,8">
+                                <CheckBox x:Name="DesktopToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="True" />
+                                <TextBlock Text="{DynamicResource S_InstDesktop}" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Text="{DynamicResource S_InstVideos}" Style="{StaticResource Muted}" FontSize="12" Margin="2,12,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <!-- Progress / result -->
+                <StackPanel x:Name="ProgressPanel" Margin="0,30,0,0" Visibility="Collapsed">
+                    <ProgressBar x:Name="Bar" Style="{StaticResource Meter}" Height="8" Value="0" />
+                    <TextBlock x:Name="StatusText" Margin="0,12,0,0" TextWrapping="Wrap" TextAlignment="Center" />
+                </StackPanel>
+
+                <DockPanel Margin="0,26,0,0" LastChildFill="False">
+                    <Button x:Name="MainBtn" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Content="{DynamicResource S_InstInstall}"
+                            Background="{StaticResource AccentBrush}" BorderBrush="{StaticResource AccentBrush}" Foreground="White"
+                            FontWeight="SemiBold" Padding="28,10" MinWidth="130" Click="Main_Click" />
+                    <Button x:Name="SecondaryBtn" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Content="{DynamicResource S_SetupCancel}"
+                            Padding="18,10" Click="Close_Click" Margin="0,0,8,0" />
+                    <TextBlock x:Name="VersionText" DockPanel.Dock="Left" Style="{StaticResource Muted}" FontSize="11.5" VerticalAlignment="Center" />
+                </DockPanel>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

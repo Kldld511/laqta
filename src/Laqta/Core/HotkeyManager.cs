@@ -41,6 +41,39 @@ public sealed class HotkeyManager : IDisposable
         return true;
     }
 
+    public void Unregister(int id)
+    {
+        UnregisterHotKey(_source.Handle, id);
+        _actions.Remove(id);
+    }
+
+    /// <summary>True for keys that are safe as a global hotkey with no modifier (function keys and the like).</summary>
+    public static bool WorksWithoutModifier(Key key) =>
+        key is (>= Key.F1 and <= Key.F24) or Key.Pause or Key.Scroll or Key.Insert or Key.PrintScreen
+            or (>= Key.BrowserBack and <= Key.LaunchApplication2);
+
+    /// <summary>The gesture as shown to the user ("Ctrl+D1" is stored, "Ctrl + 1" is shown).</summary>
+    public static string Display(string gesture)
+    {
+        var parts = gesture.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        for (int i = 0; i < parts.Length; i++)
+        {
+            var p = parts[i];
+            if (p.Length == 2 && p[0] == 'D' && char.IsDigit(p[1])) parts[i] = p[1..];
+            else if (p.StartsWith("NumPad", StringComparison.Ordinal)) parts[i] = "Num " + p[6..];
+            else parts[i] = p switch
+            {
+                "Next" => "PageDown", "Prior" => "PageUp", "Snapshot" => "PrintScreen", "Return" => "Enter",
+                "Capital" => "CapsLock", "Back" => "Backspace", "OemTilde" or "Oem3" => "`", "OemMinus" => "-", "OemPlus" => "=",
+                "OemComma" => ",", "OemPeriod" => ".", "OemQuestion" or "Oem2" => "/", "OemSemicolon" or "Oem1" => ";",
+                "OemQuotes" or "Oem7" => "'", "OemOpenBrackets" or "Oem4" => "[", "OemCloseBrackets" or "Oem6" => "]",
+                "OemPipe" or "Oem5" => "\\",
+                _ => p,
+            };
+        }
+        return string.Join(" + ", parts);
+    }
+
     public static bool TryParse(string gesture, out uint mods, out uint vk)
     {
         mods = 0; vk = 0;

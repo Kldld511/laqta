@@ -207,6 +207,22 @@
                             </Button>
                         </UniformGrid>
 
+                        <!-- What to capture: the whole screen or one window / game -->
+                        <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
+                                    <TextBlock Text="{DynamicResource S_Source}" Style="{StaticResource SectionTitle}" />
+                                    <TextBlock x:Name="SourceHint" Text="{DynamicResource S_SourceSub}" Style="{StaticResource Muted}" Margin="0,5,0,0" />
+                                </StackPanel>
+                                <ComboBox x:Name="SourceCombo" Grid.Column="1" Width="320" VerticalAlignment="Center"
+                                          DropDownOpened="SourceCombo_DropDownOpened" SelectionChanged="Source_Changed" />
+                            </Grid>
+                        </Border>
+
                         <!-- Instant replay -->
                         <Border Style="{StaticResource Card}" Margin="0,14,0,0">
                             <Grid>
@@ -219,7 +235,16 @@
                                     <TextBlock Text="{DynamicResource S_InstantReplay}" Style="{StaticResource SectionTitle}" />
                                     <TextBlock Text="{DynamicResource S_InstantReplaySub}" Style="{StaticResource Muted}" Margin="0,5,0,0" />
                                 </StackPanel>
-                                <ComboBox x:Name="ReplayLenCombo" Grid.Column="1" Width="150" VerticalAlignment="Center" Margin="0,0,18,0" SelectionChanged="ReplayLen_Changed" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,18,0">
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <TextBox x:Name="ReplayLenBox" Style="{StaticResource Input}" Width="74" MaxLength="7"
+                                                 ToolTip="{DynamicResource S_ReplayRange}"
+                                                 LostKeyboardFocus="ReplayLen_Commit" PreviewKeyDown="ReplayLen_KeyDown" PreviewMouseWheel="ReplayLen_Wheel" />
+                                        <ComboBox x:Name="ReplayUnitCombo" Width="112" Margin="8,0,0,0" SelectionChanged="ReplayUnit_Changed" />
+                                    </StackPanel>
+                                    <TextBlock x:Name="ReplayLenHint" Text="{DynamicResource S_ReplayRange}" Style="{StaticResource Muted}" FontSize="11.5"
+                                               HorizontalAlignment="Right" Margin="0,6,0,0" />
+                                </StackPanel>
                                 <CheckBox x:Name="ReplayToggle" Grid.Column="2" Style="{StaticResource Switch}" Click="ReplayToggle_Click" />
                             </Grid>
                         </Border>
@@ -271,7 +296,19 @@
                 <!-- ============ SETTINGS ============ -->
                 <ScrollViewer x:Name="SettingsPage" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="30,0,30,30">
-                        <TextBlock Text="{DynamicResource S_Settings}" Style="{StaticResource PageTitle}" Margin="0,0,0,18" />
+                        <DockPanel Margin="0,0,0,18">
+                            <Border DockPanel.Dock="Right" Background="{StaticResource InputBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                                    CornerRadius="11" Padding="3" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="ModeSimple" Style="{StaticResource Segment}" GroupName="SettingsMode" Content="{DynamicResource S_ModeSimple}" Checked="Mode_Checked" />
+                                    <RadioButton x:Name="ModeAdvanced" Style="{StaticResource Segment}" GroupName="SettingsMode" Content="{DynamicResource S_ModeAdvanced}" Checked="Mode_Checked" />
+                                </StackPanel>
+                            </Border>
+                            <StackPanel Margin="0,0,20,0">
+                                <TextBlock Text="{DynamicResource S_Settings}" Style="{StaticResource PageTitle}" />
+                                <TextBlock x:Name="ModeSub" Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </DockPanel>
 
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
@@ -285,9 +322,68 @@
                                     <TextBlock Text="{DynamicResource S_Fps}" VerticalAlignment="Center" />
                                 </DockPanel>
                                 <DockPanel Margin="0,0,0,12">
-                                    <ComboBox x:Name="QualityCombo" DockPanel.Dock="Right" Width="230" SelectionChanged="Setting_Changed" />
-                                    <TextBlock Text="{DynamicResource S_Quality}" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="QualityCombo" DockPanel.Dock="Right" Width="230" SelectionChanged="Preset_Changed" />
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
+                                        <TextBlock Text="{DynamicResource S_Quality}" />
+                                        <TextBlock x:Name="QualitySummary" Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                                    </StackPanel>
                                 </DockPanel>
+
+                                <!-- Detailed controls (Advanced mode only) -->
+                                <StackPanel x:Name="AdvVideoPanel">
+                                    <Border Height="1" Background="{StaticResource LineBrush}" Margin="0,2,0,14" />
+                                    <DockPanel Margin="0,0,0,12">
+                                        <ComboBox x:Name="EncoderCombo" DockPanel.Dock="Right" Width="230" SelectionChanged="Setting_Changed" />
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
+                                            <TextBlock Text="{DynamicResource S_EncoderPick}" />
+                                            <TextBlock x:Name="EncoderNote" Style="{StaticResource Muted}" Foreground="{StaticResource RedBrush}" Margin="0,4,0,0" Visibility="Collapsed" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <DockPanel Margin="0,0,0,12">
+                                        <ComboBox x:Name="ResolutionCombo" DockPanel.Dock="Right" Width="230" SelectionChanged="Setting_Changed" />
+                                        <TextBlock Text="{DynamicResource S_Resolution}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <DockPanel Margin="0,0,0,12">
+                                        <ComboBox x:Name="RateModeCombo" DockPanel.Dock="Right" Width="230" SelectionChanged="Setting_Changed" />
+                                        <TextBlock Text="{DynamicResource S_RateMode}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <DockPanel x:Name="QualityLevelRow" Margin="0,0,0,12">
+                                        <Grid DockPanel.Dock="Right" Width="230" VerticalAlignment="Center">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="40" />
+                                            </Grid.ColumnDefinitions>
+                                            <Slider x:Name="QualityLevelSlider" Minimum="14" Maximum="36" SmallChange="1" LargeChange="1" TickFrequency="1"
+                                                    IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="QualityLevel_Changed" />
+                                            <TextBlock x:Name="QualityLevelText" Grid.Column="1" FontWeight="SemiBold" HorizontalAlignment="Right"
+                                                       VerticalAlignment="Center" FlowDirection="LeftToRight" />
+                                        </Grid>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
+                                            <TextBlock Text="{DynamicResource S_QualityLevel}" />
+                                            <TextBlock Text="{DynamicResource S_QualityLevelSub}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <DockPanel x:Name="BitrateRow" Margin="0,0,0,12">
+                                        <Grid DockPanel.Dock="Right" Width="230" VerticalAlignment="Center">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="56" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBox x:Name="BitrateBox" Style="{StaticResource Input}" MaxLength="3"
+                                                     LostKeyboardFocus="Bitrate_Commit" PreviewKeyDown="Bitrate_KeyDown" />
+                                            <TextBlock Grid.Column="1" Text="Mbps" Style="{StaticResource Muted}" HorizontalAlignment="Right"
+                                                       VerticalAlignment="Center" FlowDirection="LeftToRight" />
+                                        </Grid>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
+                                            <TextBlock Text="{DynamicResource S_VideoBitrate}" />
+                                            <TextBlock Text="{DynamicResource S_VideoBitrateSub}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <DockPanel Margin="0,0,0,12">
+                                        <ComboBox x:Name="EffortCombo" DockPanel.Dock="Right" Width="230" SelectionChanged="Setting_Changed" />
+                                        <TextBlock Text="{DynamicResource S_Effort}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </StackPanel>
                                 <DockPanel>
                                     <CheckBox x:Name="CursorToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Setting_Clicked" />
                                     <TextBlock Text="{DynamicResource S_Cursor}" VerticalAlignment="Center" />
@@ -298,6 +394,10 @@
                         <Border Style="{StaticResource Card}" Margin="0,14,0,0">
                             <StackPanel>
                                 <TextBlock Text="{DynamicResource S_AudioSection}" Style="{StaticResource SectionTitle}" Margin="0,0,0,14" />
+                                <DockPanel x:Name="AudioBitrateRow" Margin="0,0,0,12">
+                                    <ComboBox x:Name="AudioBitrateCombo" DockPanel.Dock="Right" Width="230" SelectionChanged="Setting_Changed" />
+                                    <TextBlock Text="{DynamicResource S_AudioBitrate}" VerticalAlignment="Center" />
+                                </DockPanel>
                                 <DockPanel>
                                     <CheckBox x:Name="MixToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Setting_Clicked" />
                                     <StackPanel Margin="0,0,20,0">
@@ -322,20 +422,74 @@
 
                         <Border Style="{StaticResource Card}" Margin="0,14,0,0">
                             <StackPanel>
-                                <TextBlock Text="{DynamicResource S_HotkeysSection}" Style="{StaticResource SectionTitle}" Margin="0,0,0,14" />
+                                <DockPanel>
+                                    <CheckBox x:Name="PhoneToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" VerticalAlignment="Top" Click="Phone_Clicked" />
+                                    <StackPanel Margin="0,0,20,0">
+                                        <TextBlock Text="{DynamicResource S_PhoneSection}" Style="{StaticResource SectionTitle}" />
+                                        <TextBlock Text="{DynamicResource S_PhoneSub}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,5,0,0" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <Grid x:Name="PhonePanel" Margin="0,16,0,0" Visibility="Collapsed">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Background="White" CornerRadius="12" Padding="8" Width="168" Height="168" VerticalAlignment="Top">
+                                        <Image x:Name="PhoneQr" RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="18,0,0,0">
+                                        <TextBlock Text="{DynamicResource S_PhoneStep1}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{DynamicResource S_PhoneStep2}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                        <Border Background="{StaticResource InputBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="9" Padding="10,0" Height="34" Margin="0,12,0,0">
+                                            <TextBox x:Name="PhoneUrl" IsReadOnly="True" Background="Transparent" BorderThickness="0" VerticalAlignment="Center"
+                                                     Foreground="{StaticResource TextBrush}" FlowDirection="LeftToRight" FontSize="12" />
+                                        </Border>
+                                        <WrapPanel Margin="0,10,0,0">
+                                            <Button Style="{StaticResource BaseButton}" Content="{DynamicResource S_PhoneCopy}" Click="PhoneCopy_Click" Margin="0,0,8,0" />
+                                            <Button Style="{StaticResource BaseButton}" Content="{DynamicResource S_PhoneNewLink}" ToolTip="{DynamicResource S_PhoneNewLinkTip}" Click="PhoneNewLink_Click" />
+                                        </WrapPanel>
+                                        <TextBlock x:Name="PhoneHint" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,12,0,0" />
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock x:Name="PhoneError" Foreground="{StaticResource RedBrush}" TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,14">
+                                    <Button x:Name="HkResetAllBtn" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Padding="12,6" VerticalAlignment="Top"
+                                            Content="{DynamicResource S_HkResetAll}" Click="HotkeyResetAll_Click" />
+                                    <StackPanel Margin="0,0,20,0">
+                                        <TextBlock Text="{DynamicResource S_HotkeysSection}" Style="{StaticResource SectionTitle}" />
+                                        <TextBlock Text="{DynamicResource S_HkHint}" Style="{StaticResource Muted}" Margin="0,5,0,0" />
+                                    </StackPanel>
+                                </DockPanel>
                                 <DockPanel Margin="0,0,0,12">
-                                    <Button x:Name="HkRecordBtn" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Width="230" Tag="Record" Click="Hotkey_Click" />
+                                    <Button x:Name="HkRecordReset" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Width="36" Height="36" Padding="0" Margin="8,0,0,0"
+                                            Tag="Record" ToolTip="{DynamicResource S_HkReset}" Click="HotkeyReset_Click">
+                                        <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" FontSize="13" />
+                                    </Button>
+                                    <Button x:Name="HkRecordBtn" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Width="186" Height="36" Tag="Record" Click="Hotkey_Click" FlowDirection="LeftToRight" />
                                     <TextBlock Text="{DynamicResource S_HkRecord}" VerticalAlignment="Center" />
                                 </DockPanel>
                                 <DockPanel Margin="0,0,0,12">
-                                    <Button x:Name="HkReplayBtn" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Width="230" Tag="Replay" Click="Hotkey_Click" />
+                                    <Button x:Name="HkReplayReset" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Width="36" Height="36" Padding="0" Margin="8,0,0,0"
+                                            Tag="Replay" ToolTip="{DynamicResource S_HkReset}" Click="HotkeyReset_Click">
+                                        <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" FontSize="13" />
+                                    </Button>
+                                    <Button x:Name="HkReplayBtn" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Width="186" Height="36" Tag="Replay" Click="Hotkey_Click" FlowDirection="LeftToRight" />
                                     <TextBlock Text="{DynamicResource S_HkReplay}" VerticalAlignment="Center" />
                                 </DockPanel>
                                 <DockPanel>
-                                    <Button x:Name="HkShotBtn" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Width="230" Tag="Screenshot" Click="Hotkey_Click" />
+                                    <Button x:Name="HkShotReset" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Width="36" Height="36" Padding="0" Margin="8,0,0,0"
+                                            Tag="Screenshot" ToolTip="{DynamicResource S_HkReset}" Click="HotkeyReset_Click">
+                                        <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" FontSize="13" />
+                                    </Button>
+                                    <Button x:Name="HkShotBtn" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Width="186" Height="36" Tag="Screenshot" Click="Hotkey_Click" FlowDirection="LeftToRight" />
                                     <TextBlock Text="{DynamicResource S_HkShot}" VerticalAlignment="Center" />
                                 </DockPanel>
-                                <TextBlock x:Name="HotkeyWarn" Text="{DynamicResource S_HotkeyTaken}" Foreground="{StaticResource RedBrush}" Margin="0,12,0,0" Visibility="Collapsed" />
+                                <TextBlock x:Name="HotkeyWarn" Foreground="{StaticResource RedBrush}" TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed" />
                             </StackPanel>
                         </Border>
 
@@ -350,9 +504,13 @@
                                     <CheckBox x:Name="SoundToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Setting_Clicked" />
                                     <TextBlock Text="{DynamicResource S_Sounds}" VerticalAlignment="Center" />
                                 </DockPanel>
-                                <DockPanel>
+                                <DockPanel Margin="0,0,0,12">
                                     <CheckBox x:Name="TrayToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Setting_Clicked" />
                                     <TextBlock Text="{DynamicResource S_Tray}" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <DockPanel>
+                                    <CheckBox x:Name="AutostartToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Setting_Clicked" />
+                                    <TextBlock Text="{DynamicResource S_Autostart}" VerticalAlignment="Center" />
                                 </DockPanel>
                             </StackPanel>
                         </Border>

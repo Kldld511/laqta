@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -13,7 +13,7 @@
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
     <AssemblyName>Laqta</AssemblyName>
     <RootNamespace>Laqta</RootNamespace>
-    <Version>1.0.1</Version>
+    <Version>2.0.0</Version>
     <Product>Laqta</Product>
     <Description>Screen recorder with separate audio tracks and instant replay</Description>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
@@ -24,6 +24,17 @@
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
     <Resource Include="Assets\icon.ico" />
+    <EmbeddedResource Include="Phone\index.html" LogicalName="Laqta.Phone.index.html" />
+    <!-- FFmpeg carried inside Laqta.exe (gzip) so the setup downloads nothing. Made by tools\make-setup.ps1, not in git. -->
+    <EmbeddedResource Include="..\..\packaging\ffmpeg\ffmpeg.exe.gz" LogicalName="Laqta.ffmpeg.exe.gz"
+                      Condition="Exists('..\..\packaging\ffmpeg\ffmpeg.exe.gz')" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The private web server the phone app talks to (Core/PhoneServer.cs). -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- QR code for pairing the phone. -->
+    <PackageReference Include="QRCoder" Version="1.6.0" />
   </ItemGroup>
 
 </Project>

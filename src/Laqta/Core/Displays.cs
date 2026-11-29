@@ -98,12 +98,28 @@ public static class Displays
 
 public static class Screenshot
 {
+    /// <summary>Set by the caller before a screenshot: the game folder / name to file it under.</summary>
+    public static string Game { get; set; } = GameTracker.Fallback;
+
+    private static string NewPath(string outputDir) => GameTracker.NewPath(outputDir, Game, "Shot", ".png");
+
+    /// <summary>A picture of one window only, even when other windows cover it. Null when it could not be taken.</summary>
+    public static async Task<string?> CaptureWindowAsync(WindowInfo window, string outputDir)
+    {
+        var ffmpeg = FfmpegLocator.Find();
+        if (ffmpeg == null) return null;
+        var path = NewPath(outputDir);
+        var args = $"-hide_banner -loglevel error -y -f lavfi -i \"gfxcapture=hwnd={window.Hwnd.ToInt64()}:capture_cursor=0,hwdownload,format=bgra\" -frames:v 1 -update 1 \"{path}\"";
+        var (code, err) = await FfmpegRunner.RunAsync(ffmpeg, args, null, 8000);
+        if (code == 0 && File.Exists(path) && new FileInfo(path).Length > 0) return path;
+        Log.Write($"Window screenshot failed ({code}): {err.Trim()}");
+        try { File.Delete(path); } catch { }
+        return null;
+    }
+
     public static string Capture(DisplayInfo display, string outputDir)
     {
-        Directory.CreateDirectory(outputDir);
-        var path = Path.Combine(outputDir, $"Laqta_Shot_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.png");
-        for (int n = 2; File.Exists(path); n++)
-            path = Path.Combine(outputDir, $"Laqta_Shot_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}_{n}.png");
+        var path = NewPath(outputDir);
         using var bmp = new System.Drawing.Bitmap(display.Width, display.Height, System.Drawing.Imaging.PixelFormat.Format32bppRgb);
         using (var g = System.Drawing.Graphics.FromImage(bmp))
             g.CopyFromScreen(display.X, display.Y, 0, 0, new System.Drawing.Size(display.Width, display.Height));

@@ -18,7 +18,23 @@ internal static class ProcessResolver
         "explorer", "searchhost", "startmenuexperiencehost", "shellexperiencehost", "textinputhost",
         "applicationframehost", "taskmgr", "lockapp", "dwm", "systemsettings", "laqta", "steamwebhelper",
         "nvidia overlay", "nvcontainer", "searchapp", "widgets", "snippingtool", "screenclippinghost", "idle", "system",
+        // Windows dialogs and hosts (file pickers, sign-in and permission prompts, crash reports).
+        "pickerhost", "shellhost", "credentialuibroker", "consent", "logonui", "openwith", "werfault", "rundll32",
+        "useroobebroker", "windowsinternal.composableshell.experiences.textinput.inputapp", "lockscreen",
     };
+
+    public static bool IsShell(string name) => NeverGame.Contains(name);
+    public static bool IsDiscord(string name) => DiscordNames.Contains(name);
+    public static bool IsBrowser(string name) => BrowserNames.Contains(name);
+
+    /// <summary>The foreground window, its process id, and whether it covers its whole monitor.</summary>
+    public static (IntPtr Hwnd, int Pid, bool Fullscreen) Foreground()
+    {
+        var hwnd = GetForegroundWindow();
+        if (hwnd == IntPtr.Zero) return (IntPtr.Zero, 0, false);
+        GetWindowThreadProcessId(hwnd, out uint pid);
+        return (hwnd, (int)pid, IsFullscreen(hwnd));
+    }
 
     private static int _gamePid;
     private static bool _gameLocked;

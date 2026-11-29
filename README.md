@@ -15,6 +15,9 @@ A Windows screen recorder with **instant replay**, screenshots, and a **separate
 - الحفظ فوري بدون إعادة ترميز.
 - اختصارات عامة تشتغل داخل الألعاب، قابلة للتغيير.
 - واجهة داكنة بالعربية والإنجليزية، ويشتغل من شريط المهام.
+- **مجلد لكل لعبة** تلقائياً للمقاطع واللقطات.
+- **تطبيق جوال (اختياري):** تشوف مقاطعك من جوالك وتحفظها في الصور. كل شي يظل على جهازك.
+- **يشتغل مع تشغيل الكمبيوتر** (تقدر تطفيه).
 
 | الوظيفة | الاختصار الافتراضي |
 | --- | --- |
@@ -22,26 +25,28 @@ A Windows screen recorder with **instant replay**, screenshots, and a **separate
 | حفظ الإعادة الفورية | `Ctrl+F10` |
 | لقطة شاشة | `Ctrl+F12` |
 
-## المتطلبات
+## التثبيت · Install
 
-- Windows 10 (إصدار 2004 أو أحدث) أو Windows 11
-- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)
-- FFmpeg:
+نزّل **[LaqtaSetup.exe](https://github.com/Kldld511/laqta/releases/latest)** وشغّله. ملف واحد فيه كل شي (حتى FFmpeg)، ما يحتاج تثبيت .NET ولا أي برنامج ثاني. تختار اللغة ومكان التثبيت وتشغيله مع الويندوز.
 
-```
-winget install Gyan.FFmpeg
-```
+Download **[LaqtaSetup.exe](https://github.com/Kldld511/laqta/releases/latest)** and run it. One file with everything inside (FFmpeg included): no .NET or other installs. Pick the language, the install folder and whether it starts with Windows.
 
-## التشغيل من المصدر
+> إذا طلع «Windows protected your PC» اضغط **More info** ثم **Run anyway** (الملف مو موقّع بشهادة مدفوعة).
+
+المتطلبات: Windows 10 (2004 أو أحدث) أو Windows 11.
+
+## التشغيل من المصدر · Build from source
 
 ```
 dotnet run --project src/Laqta -c Release
 ```
 
-لبناء نسخة جاهزة:
+يحتاج [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)، و FFmpeg في PATH (`winget install Gyan.FFmpeg`) أثناء التطوير.
+
+لبناء ملف التثبيت (FFmpeg داخل الملف):
 
 ```
-dotnet publish src/Laqta -c Release -o publish
+.\tools\make-setup.ps1 -Ffmpeg "C:\path\to\ffmpeg.exe"
 ```
 
 ## How it works
@@ -67,3 +72,7 @@ Laqta.exe --selftest <folder> [gameProcessName]   # headless capture → replay 
 Laqta.exe --snapshot <folder>                     # render every page to PNG in both languages
 tools/hotkey-test.ps1                             # live global-hotkey test against the real app
 ```
+
+## Third-party
+
+Release builds include **FFmpeg** (https://ffmpeg.org), licensed under the GPLv3 (build by gyan.dev). Its source code is available from https://ffmpeg.org/download.html.
