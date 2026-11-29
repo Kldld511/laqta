@@ -4,7 +4,15 @@
 
 A Windows screen recorder with **instant replay**, screenshots, and a **separate audio track per source** (game, microphone, Discord, browser) inside one MP4.
 
-![الواجهة](docs/home-ar.png)
+<p align="center">
+  <a href="https://github.com/Kldld511/laqta/releases/latest"><img src="https://img.shields.io/github/v/release/Kldld511/laqta?label=%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20%C2%B7%20Download&color=7C5CFF&style=for-the-badge" alt="Download"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-2DD4A7?style=for-the-badge" alt="Windows 10 | 11">
+  <img src="https://img.shields.io/github/license/Kldld511/laqta?style=for-the-badge&color=272B36" alt="License">
+</p>
+
+![لقطة](docs/hero-ar.png)
+
+**[English below ↓](#english)**
 
 ## المميزات
 
@@ -25,6 +33,12 @@ A Windows screen recorder with **instant replay**, screenshots, and a **separate
 | حفظ الإعادة الفورية | `Ctrl+F10` |
 | لقطة شاشة | `Ctrl+F12` |
 
+![الإعادة الفورية](docs/replay-ar.png)
+
+![مسارات صوت منفصلة](docs/tracks-ar.png)
+
+![المعرض](docs/gallery-ar.png)
+
 ## التثبيت · Install
 
 نزّل **[LaqtaSetup.exe](https://github.com/Kldld511/laqta/releases/latest)** وشغّله. ملف واحد فيه كل شي (حتى FFmpeg)، ما يحتاج تثبيت .NET ولا أي برنامج ثاني. تختار اللغة ومكان التثبيت وتشغيله مع الويندوز.
@@ -34,6 +48,8 @@ Download **[LaqtaSetup.exe](https://github.com/Kldld511/laqta/releases/latest)**
 > إذا طلع «Windows protected your PC» اضغط **More info** ثم **Run anyway** (الملف مو موقّع بشهادة مدفوعة).
 
 المتطلبات: Windows 10 (2004 أو أحدث) أو Windows 11.
+
+![التثبيت](docs/install-ar.png)
 
 ## التشغيل من المصدر · Build from source
 
@@ -49,6 +65,28 @@ dotnet run --project src/Laqta -c Release
 .\tools\make-setup.ps1 -Ffmpeg "C:\path\to\ffmpeg.exe"
 ```
 
+## English
+
+![Laqta](docs/hero-en.png)
+
+Laqta is a free, open-source screen recorder for Windows, made for gaming clips.
+
+- **Instant replay:** it records in the background, and one key saves the last 30 seconds to 10 minutes.
+- **Separate audio tracks:** game, mic, Discord and browser each on their own track inside one MP4, plus a mixed track that plays anywhere.
+- **GPU encoding** (NVENC / AMF / Quick Sync) keeps your games smooth; saving is instant, with no re-encoding.
+- **A folder per game**, a built-in gallery, and an optional phone app. Everything stays on your PC.
+- **One-file installer** in Arabic and English, with an optional start with Windows.
+
+![Instant replay](docs/replay-en.png)
+
+![Separate audio tracks](docs/tracks-en.png)
+
+![Gallery](docs/gallery-en.png)
+
+![Install](docs/install-en.png)
+
+**[Download LaqtaSetup.exe](https://github.com/Kldld511/laqta/releases/latest)**
+
 ## How it works
 
 - **Video** — FFmpeg grabs the desktop with the Desktop Duplication API (`ddagrab`) and encodes on the GPU. At startup Laqta test-encodes a few frames with each capture/encoder combination and keeps the first that works.
@@ -56,7 +94,6 @@ dotnet run --project src/Laqta -c Release
 - **Instant replay and recording** — FFmpeg continuously writes 4-second MPEG-TS segments to a rolling buffer in `%LOCALAPPDATA%\Laqta\buffer`. Saving a replay or stopping a recording just stream-copies the matching time range into an MP4, so it takes a moment regardless of quality.
 - **Game detection** — in Auto mode the game track follows the focused app (ignoring Discord, browsers and shell windows) and sticks to a fullscreen app once it has seen one. You can also pick the app by hand.
 
-![English UI](docs/home-en.png)
 
 ## Known limits
 
