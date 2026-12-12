@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using Laqta.Core;
 
 namespace Laqta;
@@ -105,6 +105,7 @@ public partial class App : Application
         var window = new MainWindow(settings);
         MainWindow = window;
         if (!e.Args.Contains("--minimized")) window.Show();
+        _ = Updater.CheckAsync(window.IsVisible ? window : null);
 
         // Developer aid: `Laqta.exe --snapshot <dir>` renders each page to a PNG and exits.
         int snap = Array.IndexOf(e.Args, "--snapshot");

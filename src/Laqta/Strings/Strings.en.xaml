@@ -1,4 +1,4 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:s="clr-namespace:System;assembly=mscorlib">
     <s:String x:Key="S_AppName">Laqta</s:String>
@@ -192,4 +192,21 @@
     <s:String x:Key="S_ToastTray">Laqta is running in the background</s:String>
     <s:String x:Key="S_TrayShow">Open Laqta</s:String>
     <s:String x:Key="S_TrayExit">Exit</s:String>
+    <s:String x:Key="S_Report">Report a problem</s:String>
+    <s:String x:Key="S_ReportTitle">Report a problem</s:String>
+    <s:String x:Key="S_ReportIntro">Tell us what went wrong. What were you doing, and what did you expect?</s:String>
+    <s:String x:Key="S_ReportSends">Sent with your message: the app version, your Windows version, and the last lines of the app log. Nothing is sent until you press Send.</s:String>
+    <s:String x:Key="S_ReportSend">Send</s:String>
+    <s:String x:Key="S_ReportClose">Close</s:String>
+    <s:String x:Key="S_ReportEmpty">Please describe the problem first.</s:String>
+    <s:String x:Key="S_ReportSending">Sending...</s:String>
+    <s:String x:Key="S_ReportThanks">Sent. Thank you!</s:String>
+    <s:String x:Key="S_ReportFailed">Could not send. Check your internet and try again.</s:String>
+    <s:String x:Key="S_UpdTitle">Laqta update</s:String>
+    <s:String x:Key="S_UpdHeader">A new version is available: {0}</s:String>
+    <s:String x:Key="S_UpdWhy">Why update and what changed:</s:String>
+    <s:String x:Key="S_UpdNoNotes">No release notes were provided.</s:String>
+    <s:String x:Key="S_UpdGet">Download update</s:String>
+    <s:String x:Key="S_UpdLater">Later</s:String>
+    <s:String x:Key="S_UpdSkip">Skip this version</s:String>
 </ResourceDictionary>

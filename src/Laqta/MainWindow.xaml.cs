@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -965,6 +965,7 @@ public partial class MainWindow : Window
     private const string SupportUrl = "https://creators.sa/nsun7779";
 
     private void Support_Click(object sender, RoutedEventArgs e) => OpenPath(SupportUrl);
+    private void Report_Click(object sender, RoutedEventArgs e) => Feedback.Show(this);
 
     private static void OpenPath(string path)
     {
@@ -1076,13 +1077,30 @@ public partial class MainWindow : Window
             }
             return;
         }
+        if (!_exiting && _engine.IsRecording)
+        {
+            e.Cancel = true;
+            ExitApp();
+            return;
+        }
         base.OnClosing(e);
         if (!_exiting) Cleanup();
     }
 
-    private void ExitApp()
+    private bool _savingBeforeExit;
+
+    private async void ExitApp()
     {
-        if (_exiting) return;
+        if (_exiting || _savingBeforeExit) return;
+        if (_engine.IsRecording)
+        {
+            // Quitting must not throw away the recording in progress.
+            _savingBeforeExit = true;
+            Hide();
+            ToastWindow.Show("", Loc.T("S_ToastRecSaving"));
+            try { await _engine.StopRecordingAsync(); }
+            catch (Exception ex) { Log.Write("Saving the recording on exit failed: " + ex.Message); }
+        }
         Cleanup();
         Close();
     }
