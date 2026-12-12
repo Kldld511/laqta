@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Laqta" Width="1080" Height="790" MinWidth="940" MinHeight="620"
         WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize"
-        Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
+        Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}"
         FontFamily="Segoe UI" FontSize="13.5" UseLayoutRounding="True"
         Icon="Assets/icon.ico">
     <WindowChrome.WindowChrome>
@@ -13,7 +13,7 @@
     <Window.Resources>
         <!-- One audio track row -->
         <DataTemplate x:Key="TrackRow">
-            <Border Padding="0,13" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0">
+            <Border Padding="0,13" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="52" />
@@ -24,7 +24,7 @@
                         <ColumnDefinition Width="48" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Border Width="38" Height="38" CornerRadius="11" Background="{StaticResource AccentSoftBrush}" HorizontalAlignment="Left">
+                    <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Left">
                         <TextBlock Text="{Binding Icon}" Style="{StaticResource Icon}" Foreground="#B9A8FF" FontSize="17" />
                     </Border>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
@@ -50,6 +50,8 @@
                     <ContextMenu>
                         <MenuItem Header="{DynamicResource S_Open}" Click="MediaOpen_Click" />
                         <MenuItem Header="{DynamicResource S_ShowInFolder}" Click="MediaReveal_Click" />
+                        <MenuItem Header="{DynamicResource S_CopyFile}" Click="MediaCopy_Click" />
+                        <MenuItem Header="{DynamicResource S_Rename}" Click="MediaRename_Click" />
                         <MenuItem Header="{DynamicResource S_Delete}" Click="MediaDelete_Click" />
                     </ContextMenu>
                 </Button.ContextMenu>
@@ -77,7 +79,7 @@
         </DataTemplate>
     </Window.Resources>
 
-    <Border x:Name="RootBorder" Background="{StaticResource BgBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
+    <Border x:Name="RootBorder" Background="{DynamicResource BgBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="218" />
@@ -85,10 +87,10 @@
             </Grid.ColumnDefinitions>
 
             <!-- ============ Sidebar ============ -->
-            <Border Background="{StaticResource SidebarBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
+            <Border Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,1,0">
                 <DockPanel Margin="14,20,14,16">
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,0,28">
-                        <Border Width="36" Height="36" CornerRadius="11" Background="{StaticResource BrandGradient}">
+                        <Border Width="36" Height="36" CornerRadius="11" Background="{DynamicResource BrandGradient}">
                             <Grid>
                                 <Ellipse Width="20" Height="20" Stroke="White" StrokeThickness="3" />
                                 <Ellipse Width="8" Height="8" Fill="#FF5C6E" />
@@ -101,7 +103,7 @@
                         <StackPanel>
                             <TextBlock Text="{DynamicResource S_Encoder}" Style="{StaticResource Muted}" FontSize="11.5" />
                             <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                <Ellipse x:Name="EncoderDot" Width="7" Height="7" Fill="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                                <Ellipse x:Name="EncoderDot" Width="7" Height="7" Fill="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,7,0" />
                                 <TextBlock x:Name="EncoderText" Text="—" FontSize="12.5" FontWeight="SemiBold" FlowDirection="LeftToRight" />
                             </StackPanel>
                         </StackPanel>
@@ -157,8 +159,8 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center">
                                     <StackPanel Orientation="Horizontal">
-                                        <Border x:Name="StatusHalo" Width="22" Height="22" CornerRadius="11" Background="{StaticResource MintSoftBrush}" VerticalAlignment="Center">
-                                            <Ellipse x:Name="StatusDot" Width="10" Height="10" Fill="{StaticResource MintBrush}" />
+                                        <Border x:Name="StatusHalo" Width="22" Height="22" CornerRadius="11" Background="{DynamicResource MintSoftBrush}" VerticalAlignment="Center">
+                                            <Ellipse x:Name="StatusDot" Width="10" Height="10" Fill="{DynamicResource MintBrush}" />
                                         </Border>
                                         <TextBlock x:Name="StatusTitle" FontSize="22" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center" />
                                     </StackPanel>
@@ -173,11 +175,11 @@
                         <UniformGrid Columns="3" Margin="-7,14,-7,0">
                             <Button x:Name="RecordBtn" Style="{StaticResource ActionTile}" Margin="7,0" Click="Record_Click">
                                 <DockPanel>
-                                    <Border x:Name="RecordIconBg" DockPanel.Dock="Left" Width="46" Height="46" CornerRadius="23" Background="{StaticResource RedSoftBrush}">
-                                        <TextBlock x:Name="RecordIcon" Text="&#xE7C8;" Style="{StaticResource Icon}" Foreground="{StaticResource RedBrush}" FontSize="20" />
+                                    <Border x:Name="RecordIconBg" DockPanel.Dock="Left" Width="46" Height="46" CornerRadius="23" Background="{DynamicResource RedSoftBrush}">
+                                        <TextBlock x:Name="RecordIcon" Text="&#xE7C8;" Style="{StaticResource Icon}" Foreground="{DynamicResource RedBrush}" FontSize="20" />
                                     </Border>
                                     <Border DockPanel.Dock="Right" VerticalAlignment="Top" Background="#14FFFFFF" CornerRadius="6" Padding="7,3">
-                                        <TextBlock x:Name="HkRecordChip" FontSize="11" Foreground="{StaticResource MutedBrush}" FlowDirection="LeftToRight" />
+                                        <TextBlock x:Name="HkRecordChip" FontSize="11" Foreground="{DynamicResource MutedBrush}" FlowDirection="LeftToRight" />
                                     </Border>
                                     <StackPanel Margin="14,0,8,0" VerticalAlignment="Center">
                                         <TextBlock x:Name="RecordLabel" Text="{DynamicResource S_Record}" FontSize="15" FontWeight="SemiBold" />
@@ -187,11 +189,11 @@
                             </Button>
                             <Button x:Name="ReplayBtn" Style="{StaticResource ActionTile}" Margin="7,0" Click="SaveReplay_Click">
                                 <DockPanel>
-                                    <Border DockPanel.Dock="Left" Width="46" Height="46" CornerRadius="23" Background="{StaticResource AccentSoftBrush}">
+                                    <Border DockPanel.Dock="Left" Width="46" Height="46" CornerRadius="23" Background="{DynamicResource AccentSoftBrush}">
                                         <TextBlock Text="&#xE81C;" Style="{StaticResource Icon}" Foreground="#B9A8FF" FontSize="20" />
                                     </Border>
                                     <Border DockPanel.Dock="Right" VerticalAlignment="Top" Background="#14FFFFFF" CornerRadius="6" Padding="7,3">
-                                        <TextBlock x:Name="HkReplayChip" FontSize="11" Foreground="{StaticResource MutedBrush}" FlowDirection="LeftToRight" />
+                                        <TextBlock x:Name="HkReplayChip" FontSize="11" Foreground="{DynamicResource MutedBrush}" FlowDirection="LeftToRight" />
                                     </Border>
                                     <StackPanel Margin="14,0,8,0" VerticalAlignment="Center">
                                         <TextBlock Text="{DynamicResource S_SaveReplay}" FontSize="15" FontWeight="SemiBold" />
@@ -201,11 +203,11 @@
                             </Button>
                             <Button x:Name="ShotBtn" Style="{StaticResource ActionTile}" Margin="7,0" Click="Screenshot_Click">
                                 <DockPanel>
-                                    <Border DockPanel.Dock="Left" Width="46" Height="46" CornerRadius="23" Background="{StaticResource MintSoftBrush}">
-                                        <TextBlock Text="&#xE722;" Style="{StaticResource Icon}" Foreground="{StaticResource MintBrush}" FontSize="20" />
+                                    <Border DockPanel.Dock="Left" Width="46" Height="46" CornerRadius="23" Background="{DynamicResource MintSoftBrush}">
+                                        <TextBlock Text="&#xE722;" Style="{StaticResource Icon}" Foreground="{DynamicResource MintBrush}" FontSize="20" />
                                     </Border>
                                     <Border DockPanel.Dock="Right" VerticalAlignment="Top" Background="#14FFFFFF" CornerRadius="6" Padding="7,3">
-                                        <TextBlock x:Name="HkShotChip" FontSize="11" Foreground="{StaticResource MutedBrush}" FlowDirection="LeftToRight" />
+                                        <TextBlock x:Name="HkShotChip" FontSize="11" Foreground="{DynamicResource MutedBrush}" FlowDirection="LeftToRight" />
                                     </Border>
                                     <StackPanel Margin="14,0,8,0" VerticalAlignment="Center">
                                         <TextBlock Text="{DynamicResource S_Screenshot}" FontSize="15" FontWeight="SemiBold" />
@@ -284,6 +286,11 @@
                         <StackPanel>
                             <TextBlock Text="{DynamicResource S_Gallery}" Style="{StaticResource PageTitle}" />
                             <TextBlock Text="{DynamicResource S_GallerySub}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                            <TextBlock x:Name="StorageText" Style="{StaticResource Muted}" Margin="0,2,0,0" />
+                            <Grid Margin="0,10,0,0" Width="260" HorizontalAlignment="Left">
+                                <TextBox x:Name="GallerySearch" Style="{StaticResource Input}" ToolTip="{DynamicResource S_Search}" TextChanged="GallerySearch_Changed" />
+                                <TextBlock x:Name="SearchHint" Text="{DynamicResource S_Search}" Style="{StaticResource Muted}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="14,0" />
+                            </Grid>
                         </StackPanel>
                     </DockPanel>
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
@@ -305,7 +312,7 @@
                 <ScrollViewer x:Name="SettingsPage" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="30,0,30,30">
                         <DockPanel Margin="0,0,0,18">
-                            <Border DockPanel.Dock="Right" Background="{StaticResource InputBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                            <Border DockPanel.Dock="Right" Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
                                     CornerRadius="11" Padding="3" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal">
                                     <RadioButton x:Name="ModeSimple" Style="{StaticResource Segment}" GroupName="SettingsMode" Content="{DynamicResource S_ModeSimple}" Checked="Mode_Checked" />
@@ -339,12 +346,12 @@
 
                                 <!-- Detailed controls (Advanced mode only) -->
                                 <StackPanel x:Name="AdvVideoPanel">
-                                    <Border Height="1" Background="{StaticResource LineBrush}" Margin="0,2,0,14" />
+                                    <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,2,0,14" />
                                     <DockPanel Margin="0,0,0,12">
                                         <ComboBox x:Name="EncoderCombo" DockPanel.Dock="Right" Width="230" SelectionChanged="Setting_Changed" />
                                         <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
                                             <TextBlock Text="{DynamicResource S_EncoderPick}" />
-                                            <TextBlock x:Name="EncoderNote" Style="{StaticResource Muted}" Foreground="{StaticResource RedBrush}" Margin="0,4,0,0" Visibility="Collapsed" />
+                                            <TextBlock x:Name="EncoderNote" Style="{StaticResource Muted}" Foreground="{DynamicResource RedBrush}" Margin="0,4,0,0" Visibility="Collapsed" />
                                         </StackPanel>
                                     </DockPanel>
                                     <DockPanel Margin="0,0,0,12">
@@ -421,7 +428,7 @@
                                 <TextBlock Text="{DynamicResource S_OutputSection}" Style="{StaticResource SectionTitle}" Margin="0,0,0,14" />
                                 <DockPanel>
                                     <Button DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Content="{DynamicResource S_Browse}" Click="Browse_Click" Margin="12,0,0,0" />
-                                    <Border Background="{StaticResource InputBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="9" Padding="12,0" Height="36">
+                                    <Border Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="9" Padding="12,0" Height="36">
                                         <TextBlock x:Name="OutputDirText" VerticalAlignment="Center" FlowDirection="LeftToRight" TextTrimming="CharacterEllipsis" />
                                     </Border>
                                 </DockPanel>
@@ -448,9 +455,9 @@
                                     <StackPanel Grid.Column="1" Margin="18,0,0,0">
                                         <TextBlock Text="{DynamicResource S_PhoneStep1}" TextWrapping="Wrap" />
                                         <TextBlock Text="{DynamicResource S_PhoneStep2}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                                        <Border Background="{StaticResource InputBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="9" Padding="10,0" Height="34" Margin="0,12,0,0">
+                                        <Border Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="9" Padding="10,0" Height="34" Margin="0,12,0,0">
                                             <TextBox x:Name="PhoneUrl" IsReadOnly="True" Background="Transparent" BorderThickness="0" VerticalAlignment="Center"
-                                                     Foreground="{StaticResource TextBrush}" FlowDirection="LeftToRight" FontSize="12" />
+                                                     Foreground="{DynamicResource TextBrush}" FlowDirection="LeftToRight" FontSize="12" />
                                         </Border>
                                         <WrapPanel Margin="0,10,0,0">
                                             <Button Style="{StaticResource BaseButton}" Content="{DynamicResource S_PhoneCopy}" Click="PhoneCopy_Click" Margin="0,0,8,0" />
@@ -459,7 +466,7 @@
                                         <TextBlock x:Name="PhoneHint" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,12,0,0" />
                                     </StackPanel>
                                 </Grid>
-                                <TextBlock x:Name="PhoneError" Foreground="{StaticResource RedBrush}" TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed" />
+                                <TextBlock x:Name="PhoneError" Foreground="{DynamicResource RedBrush}" TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed" />
                             </StackPanel>
                         </Border>
 
@@ -497,7 +504,7 @@
                                     <Button x:Name="HkShotBtn" DockPanel.Dock="Right" Style="{StaticResource BaseButton}" Width="186" Height="36" Tag="Screenshot" Click="Hotkey_Click" FlowDirection="LeftToRight" />
                                     <TextBlock Text="{DynamicResource S_HkShot}" VerticalAlignment="Center" />
                                 </DockPanel>
-                                <TextBlock x:Name="HotkeyWarn" Foreground="{StaticResource RedBrush}" TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed" />
+                                <TextBlock x:Name="HotkeyWarn" Foreground="{DynamicResource RedBrush}" TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed" />
                             </StackPanel>
                         </Border>
 
@@ -507,6 +514,10 @@
                                 <DockPanel Margin="0,0,0,12">
                                     <ComboBox x:Name="LangCombo" DockPanel.Dock="Right" Width="230" SelectionChanged="Lang_Changed" />
                                     <TextBlock Text="{DynamicResource S_Language}" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,12">
+                                    <ComboBox x:Name="ThemeCombo" DockPanel.Dock="Right" Width="230" SelectionChanged="Theme_Changed" />
+                                    <TextBlock Text="{DynamicResource S_Theme}" VerticalAlignment="Center" />
                                 </DockPanel>
                                 <DockPanel Margin="0,0,0,12">
                                     <CheckBox x:Name="SoundToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Setting_Clicked" />

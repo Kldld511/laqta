@@ -209,4 +209,13 @@
     <s:String x:Key="S_UpdGet">Download update</s:String>
     <s:String x:Key="S_UpdLater">Later</s:String>
     <s:String x:Key="S_UpdSkip">Skip this version</s:String>
+    <s:String x:Key="S_Theme">Color theme</s:String>
+    <s:String x:Key="S_CopyFile">Copy file (paste in Discord)</s:String>
+    <s:String x:Key="S_Rename">Rename</s:String>
+    <s:String x:Key="S_RenameTitle">New name for the clip</s:String>
+    <s:String x:Key="S_RenameExists">A file with that name already exists</s:String>
+    <s:String x:Key="S_ToastCopied">File copied, paste it anywhere</s:String>
+    <s:String x:Key="S_Search">Search clips</s:String>
+    <s:String x:Key="S_StorageSummary">{0} clips · {1} on disk</s:String>
+    <s:String x:Key="S_RenameOk">Save</s:String>
 </ResourceDictionary>

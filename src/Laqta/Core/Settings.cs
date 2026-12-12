@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 
 namespace Laqta.Core;
 
@@ -53,6 +53,7 @@ public sealed class AppSettings
     public string HotkeyScreenshot { get; set; } = "Ctrl+F12";
 
     public string Language { get; set; } = "ar";
+    public string Theme { get; set; } = "Violet";
     public bool MinimizeToTray { get; set; } = true;
     /// <summary>Start Laqta in the tray when the user signs in to Windows (see Autostart).</summary>
     public bool StartWithWindows { get; set; } = true;
