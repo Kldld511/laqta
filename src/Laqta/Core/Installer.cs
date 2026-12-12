@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using Microsoft.Win32;
 
 namespace Laqta.Core;
@@ -57,6 +57,22 @@ public static class Installer
     }
 
     public static bool IsInstalled => File.Exists(InstalledExe);
+
+    /// <summary>Update without any window: reinstall over the current install, keep its shortcuts, start the new version.</summary>
+    public static async Task<bool> SilentUpdateAsync()
+    {
+        try
+        {
+            var dir = IsInstalled ? InstallDir : DefaultDir;
+            if (!CanWrite(dir)) return false;
+            bool desktop = File.Exists(DesktopLink);
+            bool autostart = AppSettings.Load().StartWithWindows;
+            await InstallAsync(dir, desktop, autostart);
+            LaunchInstalled();
+            return true;
+        }
+        catch (Exception ex) { Log.Write("Silent update failed: " + ex); return false; }
+    }
 
     /// <summary>
     /// The folder Laqta goes into when the user picks <paramref name="picked"/>: a "Laqta" folder inside it,

@@ -37,6 +37,12 @@ public partial class App : Application
         if (Installer.ShouldRunSetup(e.Args) || e.Args.Contains("--uninstall") || e.Args.Contains("--uninstall-confirmed"))
         {
             Loc.Apply(SafeLanguage());
+            if (e.Args.Contains("--silent-update") && Installer.ShouldRunSetup(e.Args))
+            {
+                if (!await Installer.SilentUpdateAsync()) new InstallWindow().ShowDialog();
+                Shutdown();
+                return;
+            }
             if (e.Args.Contains("--uninstall-confirmed")) Installer.Uninstall();
             else if (e.Args.Contains("--uninstall"))
             {

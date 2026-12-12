@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Net.Http;
 using System.Text.Json;
 using System.Windows;
@@ -30,12 +30,20 @@ public static class Updater
             if (latest <= current) return;
             try { if (File.Exists(SkipFile) && File.ReadAllText(SkipFile).Trim() == tag) return; } catch { }
             if (!url.StartsWith("https://github.com/")) return;
-            Show(owner, tag, notes, url);
+            string? asset = null;
+            if (root.TryGetProperty("assets", out var assets))
+                foreach (var a in assets.EnumerateArray())
+                {
+                    var name = a.GetProperty("name").GetString() ?? "";
+                    var dl = a.GetProperty("browser_download_url").GetString() ?? "";
+                    if (name.EndsWith("Setup.exe", StringComparison.OrdinalIgnoreCase) && dl.StartsWith("https://github.com/Kldld511/laqta/")) asset = dl;
+                }
+            Show(owner, tag, notes, url, asset);
         }
         catch (Exception ex) { Log.Write("Update check: " + ex.Message); }
     }
 
-    private static void Show(Window? owner, string tag, string notes, string url)
+    private static void Show(Window? owner, string tag, string notes, string url, string? asset)
     {
         var win = new Window
         {
@@ -56,7 +64,39 @@ public static class Updater
         var get = new Button { Content = Loc.T("S_UpdGet"), Padding = new Thickness(18, 6, 18, 6), Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
         var later = new Button { Content = Loc.T("S_UpdLater"), Padding = new Thickness(18, 6, 18, 6), Margin = new Thickness(0, 0, 8, 0), IsCancel = true };
         var skip = new Button { Content = Loc.T("S_UpdSkip"), Padding = new Thickness(18, 6, 18, 6) };
-        get.Click += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); } catch { } win.Close(); };
+        get.Click += async (_, _) =>
+        {
+            if (asset != null && Installer.IsRunningInstalledCopy)
+            {
+                get.IsEnabled = later.IsEnabled = skip.IsEnabled = false;
+                var ar = Loc.IsRtl;
+                try
+                {
+                    var tmp = Path.Combine(Path.GetTempPath(), "LaqtaSetup-update.exe");
+                    using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(15) };
+                    http.DefaultRequestHeaders.UserAgent.ParseAdd("Laqta-updater");
+                    using (var resp = await http.GetAsync(asset, HttpCompletionOption.ResponseHeadersRead))
+                    {
+                        resp.EnsureSuccessStatusCode();
+                        long total = resp.Content.Headers.ContentLength ?? 0, got = 0;
+                        await using var src = await resp.Content.ReadAsStreamAsync();
+                        await using var dst = File.Create(tmp);
+                        var buf = new byte[1 << 16]; int n;
+                        while ((n = await src.ReadAsync(buf)) > 0)
+                        {
+                            await dst.WriteAsync(buf.AsMemory(0, n)); got += n;
+                            if (total > 0) get.Content = (got * 100 / total) + "%";
+                        }
+                    }
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(tmp, "--silent-update") { UseShellExecute = true });
+                    Application.Current.Shutdown();
+                    return;
+                }
+                catch (Exception ex) { Log.Write("In-app update failed: " + ex.Message); get.IsEnabled = later.IsEnabled = skip.IsEnabled = true; get.Content = Loc.T("S_UpdGet"); }
+            }
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
+            win.Close();
+        };
         skip.Click += (_, _) => { try { Directory.CreateDirectory(AppPaths.DataDir); File.WriteAllText(SkipFile, tag); } catch { } win.Close(); };
         row.Children.Add(get); row.Children.Add(later); row.Children.Add(skip);
         panel.Children.Add(row);
