@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using System.Windows.Input;
 using System.Windows.Interop;
 
@@ -48,9 +48,7 @@ public sealed class HotkeyManager : IDisposable
     }
 
     /// <summary>True for keys that are safe as a global hotkey with no modifier (function keys and the like).</summary>
-    public static bool WorksWithoutModifier(Key key) =>
-        key is (>= Key.F1 and <= Key.F24) or Key.Pause or Key.Scroll or Key.Insert or Key.PrintScreen
-            or (>= Key.BrowserBack and <= Key.LaunchApplication2);
+    public static bool WorksWithoutModifier(Key key) => true; // the user may pick any single key
 
     /// <summary>The gesture as shown to the user ("Ctrl+D1" is stored, "Ctrl + 1" is shown).</summary>
     public static string Display(string gesture)

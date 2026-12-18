@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using Laqta.Core;
 
 namespace Laqta;
@@ -37,6 +37,12 @@ public partial class App : Application
         if (Installer.ShouldRunSetup(e.Args) || e.Args.Contains("--uninstall") || e.Args.Contains("--uninstall-confirmed"))
         {
             Loc.Apply(SafeLanguage());
+            if (e.Args.Contains("--silent-update") && Installer.ShouldRunSetup(e.Args))
+            {
+                if (!await Installer.SilentUpdateAsync()) new InstallWindow().ShowDialog();
+                Shutdown();
+                return;
+            }
             if (e.Args.Contains("--uninstall-confirmed")) Installer.Uninstall();
             else if (e.Args.Contains("--uninstall"))
             {
@@ -105,6 +111,7 @@ public partial class App : Application
         var window = new MainWindow(settings);
         MainWindow = window;
         if (!e.Args.Contains("--minimized")) window.Show();
+        _ = Updater.CheckAsync(window.IsVisible ? window : null);
 
         // Developer aid: `Laqta.exe --snapshot <dir>` renders each page to a PNG and exits.
         int snap = Array.IndexOf(e.Args, "--snapshot");

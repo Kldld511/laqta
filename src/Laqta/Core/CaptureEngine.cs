@@ -456,7 +456,8 @@ public sealed class CaptureEngine : IDisposable
             {
                 var left = string.Join("+", Enumerable.Range(0, n).Select(i => "c" + i * 2));
                 var right = string.Join("+", Enumerable.Range(0, n).Select(i => "c" + (i * 2 + 1)));
-                fc.Append($"[s{idx}]pan=stereo|c0={left}|c1={right}[mix];");
+                // Float samples + a limiter: summing several loud sources would otherwise clip and distort the mix.
+                fc.Append($"[s{idx}]aformat=sample_fmts=fltp,pan=stereo|c0={left}|c1={right},alimiter=limit=0.95:level=disabled[mix];");
                 maps.Add("[mix]");
                 _trackTitles.Add("Mix");
                 idx++;
@@ -605,7 +606,7 @@ public sealed class CaptureEngine : IDisposable
         if (dir != null)
             _ = Task.Run(async () =>
             {
-                for (int i = 0; i < 600 && Volatile.Read(ref _exports) > 0; i++) await Task.Delay(100);
+                while (Volatile.Read(ref _exports) > 0) await Task.Delay(100);
                 try { Directory.Delete(dir, true); } catch { }
             });
         StateChanged?.Invoke();
@@ -757,15 +758,37 @@ public sealed class CaptureEngine : IDisposable
 
         try
         {
-            var (code, err) = await FfmpegRunner.RunAsync(ffmpeg, sb.ToString(), dir, 10 * 60 * 1000);
+            // Long recordings on a slow disk need more than a fixed limit.
+            int timeout = (int)Math.Max(10 * 60, duration * 2) * 1000;
+            var (code, err) = await FfmpegRunner.RunAsync(ffmpeg, sb.ToString(), dir, timeout);
+            // The faststart pass rewrites the whole file, so try once without it before giving up.
+            if (code != 0) (code, err) = await FfmpegRunner.RunAsync(ffmpeg, sb.ToString().Replace("-movflags +faststart ", ""), dir, timeout);
             if (code != 0 || !File.Exists(outPath))
             {
                 Log.Write($"Export failed ({code}): {err}");
                 try { File.Delete(outPath); } catch { }   // do not leave an empty file behind
+                await RescueAsync(chosen, Path.ChangeExtension(outPath, ".ts"));
                 throw new InvalidOperationException("Export failed: " + err.Trim().Split('\n').LastOrDefault());
             }
         }
         finally { try { File.Delete(listPath); } catch { } }
+    }
+
+    /// <summary>The buffer is deleted later, so when an export fails the raw segments are joined into a
+    /// playable .ts file next to where the clip would have been.</summary>
+    private static async Task RescueAsync(List<Segment> segments, string path)
+    {
+        try
+        {
+            await using var target = File.Create(path);
+            foreach (var s in segments)
+            {
+                await using var source = new FileStream(s.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                await source.CopyToAsync(target);
+            }
+            Log.Write("Raw copy kept after the failed export: " + path);
+        }
+        catch (Exception ex) { Log.Write("Could not keep a raw copy: " + ex.Message); }
     }
 
     public void Dispose()

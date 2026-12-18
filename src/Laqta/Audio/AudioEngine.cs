@@ -34,6 +34,8 @@ public sealed class AudioTrack
 
     /// <summary>Peak level (0..1) since the UI last read it.</summary>
     public float Peak;
+    /// <summary>Loudest sample (0..1) since a recording started, to tell the user about a muted microphone.</summary>
+    public float Max;
     public volatile string SourceLabel = "";
 
     internal volatile Feed[] Feeds = Array.Empty<Feed>();
@@ -83,6 +85,7 @@ public sealed class AudioTrack
         }
         float p = peak / 32768f;
         if (p > Peak) Peak = p;
+        if (p > Max) Max = p;
     }
 }
 

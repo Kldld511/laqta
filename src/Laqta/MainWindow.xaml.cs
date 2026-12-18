@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -289,6 +289,17 @@ public partial class MainWindow : Window
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
         menu.Items.Add(Loc.T("S_TrayExit"), null, (_, _) => ExitApp());
         _tray.ContextMenuStrip = menu;
+        Core.Updater.Notify = (title, text, onClick) =>
+        {
+            if (_tray == null) return;
+            EventHandler? clicked = null, closed = null;
+            void Detach() { if (_tray != null) { _tray.BalloonTipClicked -= clicked; _tray.BalloonTipClosed -= closed; } }
+            clicked = (_, _) => { Detach(); Dispatcher.BeginInvoke(onClick); };
+            closed = (_, _) => Detach();
+            _tray.BalloonTipClicked += clicked;
+            _tray.BalloonTipClosed += closed;
+            _tray.ShowBalloonTip(8000, title, text, System.Windows.Forms.ToolTipIcon.Info);
+        };
         _tray.DoubleClick -= TrayDoubleClick;
         _tray.DoubleClick += TrayDoubleClick;
     }
@@ -339,6 +350,43 @@ public partial class MainWindow : Window
         _saveTimer.Start();
     }
 
+    private DispatcherTimer? _diskTimer;
+    private bool _diskWarned;
+
+    private static long FreeBytes(string dir)
+    {
+        if (long.TryParse(Environment.GetEnvironmentVariable("LAQTA_FAKE_FREE_MB"), out var fake)) return fake * 1048576; // test hook
+        try { return new DriveInfo(Path.GetPathRoot(Path.GetFullPath(dir))!).AvailableFreeSpace; }
+        catch { return long.MaxValue; }
+    }
+
+    /// <summary>While recording: warns when the disk is nearly full and saves the clip before it runs out.</summary>
+    private void StartDiskGuard()
+    {
+        _diskWarned = false;
+        _diskTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(Environment.GetEnvironmentVariable("LAQTA_FAKE_FREE_MB") != null ? 2 : 10) };
+        _diskTimer.Tick -= DiskTick; _diskTimer.Tick += DiskTick;
+        _diskTimer.Start();
+    }
+
+    private async void DiskTick(object? sender, EventArgs e)
+    {
+        if (!_engine.IsRecording) { _diskTimer?.Stop(); return; }
+        long free = FreeBytes(_s.OutputDir);
+        if (free < 500L * 1024 * 1024)
+        {
+            _diskTimer?.Stop();
+            Log.Write($"Disk almost full ({free / 1048576} MB free): stopping the recording to keep it.");
+            await ToggleRecordAsync();
+            ToastWindow.Show("", Loc.T("S_ToastDiskFull"), null, ToastWindow.Tone.Record);
+        }
+        else if (free < 3L * 1024 * 1024 * 1024 && !_diskWarned)
+        {
+            _diskWarned = true;
+            ToastWindow.Show("", Loc.T("S_ToastDiskLow"), string.Format(Loc.T("S_ToastDiskLowSub"), (free / 1073741824.0).ToString("0.0")), ToastWindow.Tone.Record);
+        }
+    }
+
     private async Task ToggleRecordAsync()
     {
         if (_togglingRecord) return;
@@ -351,11 +399,15 @@ public partial class MainWindow : Window
                 Sounds.PlayStop();
                 ToastWindow.Show("", Loc.T("S_ToastRecSaving"));
                 var path = await _engine.StopRecordingAsync();
-                if (path != null) ToastWindow.Show("", Loc.T("S_ToastRecSaved"), Path.GetFileName(path), ToastWindow.Tone.Good);
+                var mic = _audio.Tracks.First(t => t.Kind == Audio.TrackKind.Mic);
+                if (path != null && mic.Settings.Enabled && mic.Max < 0.002f)
+                    ToastWindow.Show("", Loc.T("S_ToastMicSilent"), Path.GetFileName(path), ToastWindow.Tone.Record);
+                else if (path != null) ToastWindow.Show("", Loc.T("S_ToastRecSaved"), Path.GetFileName(path), ToastWindow.Tone.Good);
                 RefreshGalleryIfVisible();
             }
             else
             {
+                foreach (var t in _audio.Tracks) t.Max = 0;
                 await _engine.StartRecordingAsync();
                 Sounds.PlayStart();
                 ToastWindow.Show("", Loc.T("S_ToastRecStarted"), null, ToastWindow.Tone.Record);
@@ -965,6 +1017,7 @@ public partial class MainWindow : Window
     private const string SupportUrl = "https://creators.sa/nsun7779";
 
     private void Support_Click(object sender, RoutedEventArgs e) => OpenPath(SupportUrl);
+    private void Report_Click(object sender, RoutedEventArgs e) => Feedback.Show(this);
 
     private static void OpenPath(string path)
     {
@@ -1076,13 +1129,30 @@ public partial class MainWindow : Window
             }
             return;
         }
+        if (!_exiting && _engine.IsRecording)
+        {
+            e.Cancel = true;
+            ExitApp();
+            return;
+        }
         base.OnClosing(e);
         if (!_exiting) Cleanup();
     }
 
-    private void ExitApp()
+    private bool _savingBeforeExit;
+
+    private async void ExitApp()
     {
-        if (_exiting) return;
+        if (_exiting || _savingBeforeExit) return;
+        if (_engine.IsRecording)
+        {
+            // Quitting must not throw away the recording in progress.
+            _savingBeforeExit = true;
+            Hide();
+            ToastWindow.Show("", Loc.T("S_ToastRecSaving"));
+            try { await _engine.StopRecordingAsync(); }
+            catch (Exception ex) { Log.Write("Saving the recording on exit failed: " + ex.Message); }
+        }
         Cleanup();
         Close();
     }

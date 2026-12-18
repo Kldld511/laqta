@@ -102,15 +102,32 @@ internal static class ProcessResolver
         return list;
     }
 
-    public static List<ProcTarget> Resolve(TrackKind kind, string target, Dictionary<int, ProcInfo> procs) => kind switch
+    /// <summary>Voice-chat helpers that play teammates' voices outside the game's own process
+    /// (party chat, in-game voice services). Heard together with the game so voices are not lost.</summary>
+    private static readonly HashSet<string> GameVoiceHelpers = new(StringComparer.OrdinalIgnoreCase)
     {
-        TrackKind.Discord => Roots(procs, DiscordNames.Contains),
-        TrackKind.Browser => Roots(procs, BrowserNames.Contains),
-        TrackKind.Game => string.IsNullOrWhiteSpace(target)
-            ? AutoGame(procs)
-            : Roots(procs, n => n.Equals(target, StringComparison.OrdinalIgnoreCase)),
-        _ => new List<ProcTarget>(),
+        "battle.net", "xboxpcapp", "gamebar", "gamebarftserver", "teamspeak", "ts3client_win64", "ts3client_win32",
+        "mumble", "overwolf", "overwolfbrowser", "vivox", "riotclientservices", "riotclientux", "eadesktop", "ealauncher",
+        "ubisoftconnect", "upc", "epicgameslauncher", "guilded",
     };
+
+    public static List<ProcTarget> Resolve(TrackKind kind, string target, Dictionary<int, ProcInfo> procs)
+    {
+        switch (kind)
+        {
+            case TrackKind.Discord: return Roots(procs, DiscordNames.Contains);
+            case TrackKind.Browser: return Roots(procs, BrowserNames.Contains);
+            case TrackKind.Game:
+                var game = string.IsNullOrWhiteSpace(target)
+                    ? AutoGame(procs)
+                    : Roots(procs, n => n.Equals(target, StringComparison.OrdinalIgnoreCase));
+                if (game.Count > 0)
+                    foreach (var h in Roots(procs, GameVoiceHelpers.Contains))
+                        if (!game.Any(g => g.Pid == h.Pid)) game.Add(h);
+                return game;
+            default: return new List<ProcTarget>();
+        }
+    }
 
     /// <summary>
     /// Auto mode: follow the focused app, ignoring Discord, browsers and shell windows.
