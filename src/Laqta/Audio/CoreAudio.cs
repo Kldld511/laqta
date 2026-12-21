@@ -197,6 +197,29 @@ internal static class CoreAudio
         return (IAudioClient)unk;
     }
 
+    /// <summary>The id of the default output device (what the speakers or headset play), or null.
+    /// Role 0 = normal sound, 2 = voice chat: games often play party chat on the second one.</summary>
+    public static string? DefaultRenderId(int role)
+    {
+        try
+        {
+            var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
+            if (enumerator.GetDefaultAudioEndpoint(0 /*eRender*/, role, out var device) < 0) return null;
+            return device.GetId(out string id) < 0 ? null : id;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>Everything an output device plays, whichever program it comes from (loopback of the device).</summary>
+    public static IAudioClient ActivateRenderLoopback(string deviceId)
+    {
+        var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
+        Check(enumerator.GetDevice(deviceId, out var device), "GetDevice");
+        var iid = IidAudioClient;
+        Check(device.Activate(ref iid, 23 /*CLSCTX_ALL*/, IntPtr.Zero, out object unk), "IMMDevice.Activate");
+        return (IAudioClient)unk;
+    }
+
     public static List<AudioDevice> ListMicrophones()
     {
         var list = new List<AudioDevice>();

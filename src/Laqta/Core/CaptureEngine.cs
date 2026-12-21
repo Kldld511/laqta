@@ -454,8 +454,12 @@ public sealed class CaptureEngine : IDisposable
             int idx = 0;
             if (mix)
             {
-                var left = string.Join("+", Enumerable.Range(0, n).Select(i => "c" + i * 2));
-                var right = string.Join("+", Enumerable.Range(0, n).Select(i => "c" + (i * 2 + 1)));
+                // "Speakers" already carries the game, Discord and the browser, so those are left out of the mix
+                // when it is on (adding them again would double them).
+                bool speakers = tracks.Any(t => t.Kind == TrackKind.System);
+                var inMix = Enumerable.Range(0, n).Where(i => !speakers || tracks[i].Kind is TrackKind.System or TrackKind.Mic).ToList();
+                var left = string.Join("+", inMix.Select(i => "c" + i * 2));
+                var right = string.Join("+", inMix.Select(i => "c" + (i * 2 + 1)));
                 // Float samples + a limiter: summing several loud sources would otherwise clip and distort the mix.
                 fc.Append($"[s{idx}]aformat=sample_fmts=fltp,pan=stereo|c0={left}|c1={right},alimiter=limit=0.95:level=disabled[mix];");
                 maps.Add("[mix]");

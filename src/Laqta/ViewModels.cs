@@ -44,6 +44,7 @@ public sealed class TrackVM : Notifier
         TrackKind.Game => "",
         TrackKind.Mic => "",
         TrackKind.Discord => "",
+        TrackKind.System => "\uE767",
         _ => "",
     };
 
@@ -52,6 +53,7 @@ public sealed class TrackVM : Notifier
         TrackKind.Game => "S_TrackGame",
         TrackKind.Mic => "S_TrackMic",
         TrackKind.Discord => "S_TrackDiscord",
+        TrackKind.System => "S_TrackSystem",
         _ => "S_TrackBrowser",
     });
 

@@ -30,13 +30,13 @@ public static class SelfTest
             await engine.StartAsync();
             Say($"engine started, encoder = {engine.Encoder!.Label} (dda={engine.Encoder.DesktopDuplication}, download={engine.Encoder.Download})");
 
-            var peaks = new float[4];
+            var peaks = new float[audio.Tracks.Count];
             for (int i = 0; i < 90; i++)
             {
                 await Task.Delay(100);
-                for (int t = 0; t < 4; t++) { peaks[t] = Math.Max(peaks[t], audio.Tracks[t].Peak); audio.Tracks[t].Peak = 0; }
+                for (int t = 0; t < audio.Tracks.Count; t++) { peaks[t] = Math.Max(peaks[t], audio.Tracks[t].Peak); audio.Tracks[t].Peak = 0; }
             }
-            for (int t = 0; t < 4; t++)
+            for (int t = 0; t < audio.Tracks.Count; t++)
                 Say($"track {audio.Tracks[t].Kind}: source='{audio.Tracks[t].SourceLabel}' peak={peaks[t]:0.000}");
 
             var replay = await engine.SaveReplayAsync();

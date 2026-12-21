@@ -13,7 +13,7 @@
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
     <AssemblyName>Laqta</AssemblyName>
     <RootNamespace>Laqta</RootNamespace>
-    <Version>2.4.0</Version>
+    <Version>2.4.1</Version>
     <Product>Laqta</Product>
     <Description>Screen recorder with separate audio tracks and instant replay</Description>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>

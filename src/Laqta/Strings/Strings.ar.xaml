@@ -214,4 +214,5 @@
     <s:String x:Key="S_ToastDiskFull">انحفظ المقطع وتوقف التسجيل لأن القرص شبه ممتلئ</s:String>
     <s:String x:Key="S_UpdToast">فيه تحديث جديد للقطة ({0})، اضغط هنا</s:String>
     <s:String x:Key="S_ToastMicSilent">انحفظ، بس المايك ما سجل صوت. شوف إذا مكتوم</s:String>
+    <s:String x:Key="S_TrackSystem">صوت السماعة (كل شي تسمعه)</s:String>
 </ResourceDictionary>

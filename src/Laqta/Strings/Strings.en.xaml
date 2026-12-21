@@ -214,4 +214,5 @@
     <s:String x:Key="S_ToastDiskFull">Recording saved and stopped because the disk is almost full</s:String>
     <s:String x:Key="S_UpdToast">A new version of Laqta is out ({0}). Click here</s:String>
     <s:String x:Key="S_ToastMicSilent">Saved, but the microphone was silent. Check if it is muted</s:String>
+    <s:String x:Key="S_TrackSystem">Speakers (everything you hear)</s:String>
 </ResourceDictionary>

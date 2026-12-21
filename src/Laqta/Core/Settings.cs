@@ -47,6 +47,8 @@ public sealed class AppSettings
     public TrackSettings Mic { get; set; } = new();
     public TrackSettings Discord { get; set; } = new();
     public TrackSettings Browser { get; set; } = new();
+    /// <summary>Everything the speakers play (game, voice chat, music), as one track.</summary>
+    public TrackSettings System { get; set; } = new();
 
     public string HotkeyRecord { get; set; } = "Ctrl+F9";
     public string HotkeyReplay { get; set; } = "Ctrl+F10";

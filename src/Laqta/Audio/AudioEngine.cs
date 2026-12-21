@@ -5,7 +5,7 @@ using Laqta.Core;
 
 namespace Laqta.Audio;
 
-public enum TrackKind { Game, Mic, Discord, Browser }
+public enum TrackKind { Game, Mic, Discord, Browser, System }
 
 internal sealed class Feed : IDisposable
 {
@@ -29,6 +29,7 @@ public sealed class AudioTrack
         TrackKind.Game => "Game",
         TrackKind.Mic => "Microphone",
         TrackKind.Discord => "Discord",
+        TrackKind.System => "Speakers",
         _ => "Browser",
     };
 
@@ -108,6 +109,7 @@ public sealed class AudioEngine : IDisposable
             new AudioTrack(TrackKind.Mic, settings.Mic),
             new AudioTrack(TrackKind.Discord, settings.Discord),
             new AudioTrack(TrackKind.Browser, settings.Browser),
+            new AudioTrack(TrackKind.System, settings.System),
         };
     }
 
@@ -148,6 +150,15 @@ public sealed class AudioEngine : IDisposable
                     {
                         string dev = track.Settings.Target ?? "";
                         wanted.Add(("mic:" + dev, "", () => CoreAudio.ActivateMicrophone(dev), false));
+                    }
+                    else if (track.Kind == TrackKind.System)
+                    {
+                        // Whatever the headset or speakers play, including voice chat that is not part of the game's own audio.
+                        // The voice-chat device is only added when it is a different one.
+                        var main = CoreAudio.DefaultRenderId(0);
+                        var chat = CoreAudio.DefaultRenderId(2);
+                        foreach (var id in new[] { main, chat != main ? chat : null })
+                            if (id != null) wanted.Add(("out:" + id, "", () => CoreAudio.ActivateRenderLoopback(id), true));
                     }
                     else
                     {
