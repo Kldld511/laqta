@@ -102,6 +102,17 @@ internal static class ProcessResolver
         return list;
     }
 
+    /// <summary>The top-most process of the app this one belongs to (Discord and browsers play from a child process).</summary>
+    public static int AppRoot(int pid, Dictionary<int, ProcInfo> procs)
+    {
+        for (int hops = 0; hops < 8 && procs.TryGetValue(pid, out var me); hops++)
+        {
+            if (!procs.TryGetValue(me.Parent, out var parent) || !parent.Name.Equals(me.Name, StringComparison.OrdinalIgnoreCase)) break;
+            pid = me.Parent;
+        }
+        return pid;
+    }
+
     /// <summary>Voice-chat helpers that play teammates' voices outside the game's own process
     /// (party chat, in-game voice services). Heard together with the game so voices are not lost.</summary>
     private static readonly HashSet<string> GameVoiceHelpers = new(StringComparer.OrdinalIgnoreCase)

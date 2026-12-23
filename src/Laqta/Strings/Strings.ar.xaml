@@ -215,4 +215,13 @@
     <s:String x:Key="S_UpdToast">فيه تحديث جديد للقطة ({0})، اضغط هنا</s:String>
     <s:String x:Key="S_ToastMicSilent">انحفظ، بس المايك ما سجل صوت. شوف إذا مكتوم</s:String>
     <s:String x:Key="S_TrackSystem">صوت السماعة (كل شي تسمعه)</s:String>
+    <s:String x:Key="S_Theme">ثيم الألوان</s:String>
+    <s:String x:Key="S_CopyFile">نسخ الملف (الصقه في ديسكورد)</s:String>
+    <s:String x:Key="S_Rename">إعادة تسمية</s:String>
+    <s:String x:Key="S_RenameTitle">اسم جديد للمقطع</s:String>
+    <s:String x:Key="S_RenameExists">فيه ملف بنفس الاسم</s:String>
+    <s:String x:Key="S_ToastCopied">اننسخ الملف، الصقه وين تبي</s:String>
+    <s:String x:Key="S_Search">ابحث في المقاطع</s:String>
+    <s:String x:Key="S_StorageSummary">{0} مقطع · {1} على القرص</s:String>
+    <s:String x:Key="S_RenameOk">حفظ</s:String>
 </ResourceDictionary>

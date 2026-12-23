@@ -215,4 +215,13 @@
     <s:String x:Key="S_UpdToast">A new version of Laqta is out ({0}). Click here</s:String>
     <s:String x:Key="S_ToastMicSilent">Saved, but the microphone was silent. Check if it is muted</s:String>
     <s:String x:Key="S_TrackSystem">Speakers (everything you hear)</s:String>
+    <s:String x:Key="S_Theme">Color theme</s:String>
+    <s:String x:Key="S_CopyFile">Copy file (paste in Discord)</s:String>
+    <s:String x:Key="S_Rename">Rename</s:String>
+    <s:String x:Key="S_RenameTitle">New name for the clip</s:String>
+    <s:String x:Key="S_RenameExists">A file with that name already exists</s:String>
+    <s:String x:Key="S_ToastCopied">File copied, paste it anywhere</s:String>
+    <s:String x:Key="S_Search">Search clips</s:String>
+    <s:String x:Key="S_StorageSummary">{0} clips · {1} on disk</s:String>
+    <s:String x:Key="S_RenameOk">Save</s:String>
 </ResourceDictionary>

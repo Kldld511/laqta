@@ -11,7 +11,7 @@ internal sealed class Feed : IDisposable
 {
     public required string Key;
     public required string Name;
-    public required CaptureStream Stream;
+    public required IAudioFeed Stream;
     public bool Primed;
     public void Dispose() => Stream.Dispose();
 }
@@ -143,13 +143,14 @@ public sealed class AudioEngine : IDisposable
             Dictionary<int, ProcessResolver.ProcInfo>? procs = null;
             foreach (var track in Tracks)
             {
-                var wanted = new List<(string Key, string Name, Func<IAudioClient> Activate, bool Loopback)>();
+                var wanted = new List<(string Key, string Name, Func<IAudioFeed> Open)>();
+                SpeakerSessions.Found? speakers = null;
                 if (track.Settings.Enabled && _supervisor != null)
                 {
                     if (track.Kind == TrackKind.Mic)
                     {
                         string dev = track.Settings.Target ?? "";
-                        wanted.Add(("mic:" + dev, "", () => CoreAudio.ActivateMicrophone(dev), false));
+                        wanted.Add(("mic:" + dev, "", () => new CaptureStream(() => CoreAudio.ActivateMicrophone(dev), false)));
                     }
                     else if (track.Kind == TrackKind.System)
                     {
@@ -158,15 +159,21 @@ public sealed class AudioEngine : IDisposable
                         var main = CoreAudio.DefaultRenderId(0);
                         var chat = CoreAudio.DefaultRenderId(2);
                         foreach (var id in new[] { main, chat != main ? chat : null })
-                            if (id != null) wanted.Add(("out:" + id, "", () => CoreAudio.ActivateRenderLoopback(id), true));
+                            if (id != null) wanted.Add(("out:" + id, "", () => new CaptureStream(() => CoreAudio.ActivateRenderLoopback(id), true)));
                     }
                     else
                     {
                         procs ??= ProcessResolver.Snapshot();
-                        foreach (var p in ProcessResolver.Resolve(track.Kind, track.Settings.Target ?? "", procs))
+                        var targets = ProcessResolver.Resolve(track.Kind, track.Settings.Target ?? "", procs);
+                        foreach (var p in targets)
                         {
                             int pid = p.Pid;
-                            wanted.Add(("pid:" + pid, p.Name, () => CoreAudio.ActivateProcessLoopback(pid), true));
+                            wanted.Add(("pid:" + pid, p.Name, () => new CaptureStream(() => CoreAudio.ActivateProcessLoopback(pid), true)));
+                        }
+                        if (track.Kind == TrackKind.Game && targets.Count > 0)
+                        {
+                            speakers = SpeakerSessions.ForGame(targets.Select(t => t.Pid).ToList(), procs);
+                            if (speakers != null) wanted.Add(("voice:" + speakers.DeviceId, "", () => new HiddenVoice(speakers.DeviceId)));
                         }
                     }
                 }
@@ -186,7 +193,7 @@ public sealed class AudioEngine : IDisposable
                 foreach (var w in wanted)
                 {
                     if (next.Any(f => f.Key == w.Key)) continue;
-                    next.Add(new Feed { Key = w.Key, Name = w.Name, Stream = new CaptureStream(w.Activate, w.Loopback) });
+                    next.Add(new Feed { Key = w.Key, Name = w.Name, Stream = w.Open() });
                     changed = true;
                 }
                 if (changed)
@@ -194,6 +201,8 @@ public sealed class AudioEngine : IDisposable
                     track.Feeds = next.ToArray();
                     foreach (var f in current) if (!next.Contains(f)) f.Dispose();
                 }
+                if (speakers != null)
+                    foreach (var f in next) if (f.Stream is HiddenVoice voice) voice.SetApps(speakers.Apps);
                 track.SourceLabel = string.Join(" + ", next.Select(f => f.Name).Where(n => n.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase));
             }
         }

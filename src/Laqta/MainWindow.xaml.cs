@@ -71,6 +71,7 @@ public partial class MainWindow : Window
         TrackList.ItemsSource = _tracks;
         MediaList.ItemsSource = _media;
 
+        Themes.Apply(_s.Theme);
         BuildCombos();
         ReplayToggle.IsChecked = _s.ReplayEnabled;
         CursorToggle.IsChecked = _s.CaptureCursor;
@@ -150,6 +151,7 @@ public partial class MainWindow : Window
         }, _s.EncoderEffort);
         Fill(AudioBitrateCombo, AppSettings.AudioBitrates.Select(k => new Option(k.ToString(), k + " kbps")), _s.AudioBitrateKbps.ToString());
         Fill(LangCombo, new[] { new Option("ar", "العربية"), new Option("en", "English") }, _s.Language);
+        Fill(ThemeCombo, Themes.All.Select(t => new Option(t.Id, Loc.IsRtl ? t.NameAr : t.Name)), _s.Theme);
         _loading = was;
         SyncVideoUi();
         ShowReplayLength();
@@ -409,6 +411,7 @@ public partial class MainWindow : Window
             {
                 foreach (var t in _audio.Tracks) t.Max = 0;
                 await _engine.StartRecordingAsync();
+                StartDiskGuard();
                 Sounds.PlayStart();
                 ToastWindow.Show("", Loc.T("S_ToastRecStarted"), null, ToastWindow.Tone.Record);
             }
@@ -859,6 +862,14 @@ public partial class MainWindow : Window
         }
     }
 
+    private void Theme_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || ThemeCombo.SelectedItem is not Option o || o.Value == _s.Theme) return;
+        _s.Theme = o.Value;
+        _s.Save();
+        Themes.Apply(_s.Theme);
+    }
+
     private void Lang_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (_loading || LangCombo.SelectedItem is not Option o || o.Value == _s.Language) return;
@@ -956,6 +967,8 @@ public partial class MainWindow : Window
     {
         int version = ++_galleryVersion;
         _media.Clear();
+        string filter = (GallerySearch?.Text ?? "").Trim();
+        long totalBytes = 0; int totalCount = 0;
         try
         {
             if (Directory.Exists(_s.OutputDir))
@@ -964,8 +977,10 @@ public partial class MainWindow : Window
                 var root = new DirectoryInfo(_s.OutputDir);
                 var files = root.EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 1, IgnoreInaccessible = true })
                     .Where(f => f.Extension.Equals(".mp4", StringComparison.OrdinalIgnoreCase) || f.Extension.Equals(".png", StringComparison.OrdinalIgnoreCase))
-                    .Where(f => f.Length > 0)
-                    .OrderByDescending(f => f.LastWriteTime).Take(80);
+                    .Where(f => f.Length > 0).ToList();
+                foreach (var f0 in files) { totalBytes += f0.Length; totalCount++; }
+                files = files.Where(f => filter.Length == 0 || f.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) || (f.Directory?.Name ?? "").Contains(filter, StringComparison.OrdinalIgnoreCase))
+                    .OrderByDescending(f => f.LastWriteTime).Take(80).ToList();
                 foreach (var f in files)
                 {
                     double mb = f.Length / 1048576.0;
@@ -982,6 +997,8 @@ public partial class MainWindow : Window
             }
         }
         catch (Exception ex) { Log.Write("Gallery: " + ex.Message); }
+        double gb = totalBytes / 1073741824.0;
+        StorageText.Text = string.Format(Loc.T("S_StorageSummary"), totalCount, gb >= 1 ? gb.ToString("0.0") + " GB" : (totalBytes / 1048576.0).ToString("0") + " MB");
         EmptyState.Visibility = _media.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         var items = _media.ToList();
@@ -1038,6 +1055,63 @@ public partial class MainWindow : Window
     {
         if ((sender as FrameworkElement)?.DataContext is MediaItem m)
             try { Process.Start("explorer.exe", $"/select,\"{m.Path}\""); } catch { }
+    }
+
+    private void GallerySearch_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (SearchHint != null) SearchHint.Visibility = GallerySearch.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (IsLoaded) RefreshGallery();
+    }
+
+    private void MediaCopy_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not MediaItem m) return;
+        try
+        {
+            var list = new System.Collections.Specialized.StringCollection { m.Path };
+            Clipboard.SetFileDropList(list);
+            ToastWindow.Show("", Loc.T("S_ToastCopied"), m.Name, ToastWindow.Tone.Good);
+        }
+        catch (Exception ex) { Log.Write("Copy failed: " + ex.Message); }
+    }
+
+    private void MediaRename_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not MediaItem m) return;
+        string ext = Path.GetExtension(m.Path);
+        var name = AskName(Loc.T("S_RenameTitle"), Path.GetFileNameWithoutExtension(m.Path));
+        if (name == null) return;
+        foreach (var ch in Path.GetInvalidFileNameChars()) name = name.Replace(ch.ToString(), "");
+        name = name.Trim().TrimEnd('.');
+        if (name.Length == 0) return;
+        string target = Path.Combine(Path.GetDirectoryName(m.Path)!, name + ext);
+        if (File.Exists(target) && !target.Equals(m.Path, StringComparison.OrdinalIgnoreCase)) { ToastWindow.Show("", Loc.T("S_RenameExists"), null, ToastWindow.Tone.Record); return; }
+        try { File.Move(m.Path, target); RefreshGallery(); }
+        catch (Exception ex) { Log.Write("Rename failed: " + ex.Message); ToastWindow.Show("", Loc.T("S_Error"), null, ToastWindow.Tone.Record); }
+    }
+
+    /// <summary>A small themed box asking for one line of text; null when cancelled.</summary>
+    private string? AskName(string title, string initial)
+    {
+        var box = new TextBox { Text = initial, Style = (Style)FindResource("Input"), Margin = new Thickness(0, 0, 0, 14), MinWidth = 320 };
+        string? result = null;
+        var ok = new Button { Content = Loc.T("S_RenameOk"), Style = (Style)FindResource("BaseButton"), Padding = new Thickness(20, 8, 20, 8), IsDefault = true };
+        var cancel = new Button { Content = Loc.T("S_SetupCancel"), Style = (Style)FindResource("BaseButton"), Padding = new Thickness(20, 8, 20, 8), IsCancel = true, Margin = new Thickness(8, 0, 0, 0) };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        row.Children.Add(ok); row.Children.Add(cancel);
+        var panel = new StackPanel { Margin = new Thickness(22) };
+        panel.Children.Add(new TextBlock { Text = title, FontSize = 15, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 12), Foreground = (Brush)FindResource("TextBrush") });
+        panel.Children.Add(box); panel.Children.Add(row);
+        var win = new Window
+        {
+            Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, SizeToContent = SizeToContent.WidthAndHeight, ResizeMode = ResizeMode.NoResize,
+            WindowStyle = WindowStyle.ToolWindow, Background = (Brush)FindResource("BgBrush"), Title = title, FlowDirection = FlowDirection,
+            Content = panel, ShowInTaskbar = false,
+        };
+        ok.Click += (_, _) => { result = box.Text; win.DialogResult = true; };
+        win.Loaded += (_, _) => { box.Focus(); box.SelectAll(); };
+        win.ShowDialog();
+        return result;
     }
 
     private void MediaDelete_Click(object sender, RoutedEventArgs e)
@@ -1104,6 +1178,14 @@ public partial class MainWindow : Window
             _s.SettingsMode = mode;
             SyncVideoUi();
         }
+        foreach (var th in Themes.All)
+        {
+            Themes.Apply(th.Id);
+            NavHome.IsChecked = true; await Task.Delay(500); Save("theme-" + th.Id + "-home");
+            NavGallery.IsChecked = true; await Task.Delay(1200); Save("theme-" + th.Id + "-gallery");
+            NavSettings.IsChecked = true; await Task.Delay(500); SettingsPage.ScrollToEnd(); await Task.Delay(300); Save("theme-" + th.Id + "-settings");
+        }
+        Themes.Apply(_s.Theme);
         _s.Language = original;
         _exiting = true;
         Cleanup();

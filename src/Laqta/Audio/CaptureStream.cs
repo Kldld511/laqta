@@ -63,20 +63,28 @@ internal sealed class RingBuffer
     }
 }
 
+/// <summary>Something that fills a ring buffer with 48 kHz 16-bit stereo PCM.</summary>
+internal interface IAudioFeed : IDisposable
+{
+    RingBuffer Ring { get; }
+    bool Failed { get; }
+    string? Error { get; }
+}
+
 /// <summary>
 /// One WASAPI capture (a microphone or a process-loopback) running on its own thread and
 /// pushing 48 kHz 16-bit stereo PCM into a ring buffer.
 /// </summary>
-internal sealed class CaptureStream : IDisposable
+internal sealed class CaptureStream : IAudioFeed
 {
     private readonly Func<IAudioClient> _activate;
     private readonly bool _loopback;
     private readonly Thread _thread;
-    private volatile bool _stop;
+    private volatile bool _stop, _failed;
 
     public RingBuffer Ring { get; } = new(CoreAudio.SampleRate * CoreAudio.BytesPerFrame); // 1 second
-    public volatile bool Failed;
-    public string? Error;
+    public bool Failed => _failed;
+    public string? Error { get; private set; }
 
     public CaptureStream(Func<IAudioClient> activate, bool loopback)
     {
@@ -122,7 +130,7 @@ internal sealed class CaptureStream : IDisposable
         catch (Exception ex)
         {
             Error = ex.Message;
-            Failed = true;
+            _failed = true;
         }
         finally
         {
