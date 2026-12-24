@@ -205,6 +205,7 @@
     <s:String x:Key="S_UpdTitle">تحديث لقطة</s:String>
     <s:String x:Key="S_UpdHeader">فيه نسخة جديدة: {0}</s:String>
     <s:String x:Key="S_UpdWhy">ليش التحديث ووش تغيّر:</s:String>
+    <s:String x:Key="S_NoPicture">ما فيه صورة أحفظها. ممكن نافذة اللعبة كانت مصغّرة.</s:String>
     <s:String x:Key="S_UpdNoNotes">ما فيه ملاحظات لهذا الإصدار.</s:String>
     <s:String x:Key="S_UpdGet">تحميل التحديث</s:String>
     <s:String x:Key="S_UpdLater">لاحقًا</s:String>

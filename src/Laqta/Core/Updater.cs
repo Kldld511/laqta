@@ -42,23 +42,27 @@ public static class Updater
             if (latest <= current) return;
             try { if (File.Exists(SkipFile) && File.ReadAllText(SkipFile).Trim() == tag) return; } catch { }
             if (!url.StartsWith("https://github.com/")) return;
-            string? asset = null;
+            string? asset = null, sha = null;
             if (root.TryGetProperty("assets", out var assets))
                 foreach (var a in assets.EnumerateArray())
                 {
                     var name = a.GetProperty("name").GetString() ?? "";
                     var dl = a.GetProperty("browser_download_url").GetString() ?? "";
-                    if (name.EndsWith("Setup.exe", StringComparison.OrdinalIgnoreCase) && dl.StartsWith("https://github.com/Kldld511/laqta/")) asset = dl;
+                    if (name.EndsWith("Setup.exe", StringComparison.OrdinalIgnoreCase) && dl.StartsWith("https://github.com/Kldld511/laqta/"))
+                    {
+                        asset = dl;
+                        sha = a.TryGetProperty("digest", out var dg) && dg.GetString() is { } d && d.StartsWith("sha256:") ? d[7..] : null;
+                    }
                 }
             if (tag == _notified) return;
             _notified = tag;
-            if (owner is { IsVisible: true } || Notify == null) Show(owner, tag, notes, url, asset);
-            else Notify(Loc.T("S_UpdTitle"), string.Format(Loc.T("S_UpdToast"), tag), () => Show(null, tag, notes, url, asset));
+            if (owner is { IsVisible: true } || Notify == null) Show(owner, tag, notes, url, asset, sha);
+            else Notify(Loc.T("S_UpdTitle"), string.Format(Loc.T("S_UpdToast"), tag), () => Show(null, tag, notes, url, asset, sha));
         }
         catch (Exception ex) { Log.Write("Update check: " + ex.Message); }
     }
 
-    private static void Show(Window? owner, string tag, string notes, string url, string? asset)
+    private static void Show(Window? owner, string tag, string notes, string url, string? asset, string? sha)
     {
         var win = new Window
         {
@@ -102,6 +106,13 @@ public static class Updater
                             await dst.WriteAsync(buf.AsMemory(0, n)); got += n;
                             if (total > 0) get.Content = (got * 100 / total) + "%";
                         }
+                    }
+                    // Run it only if it is exactly the file GitHub has.
+                    if (sha != null)
+                    {
+                        await using var check = File.OpenRead(tmp);
+                        var hash = Convert.ToHexString(await System.Security.Cryptography.SHA256.HashDataAsync(check));
+                        if (!hash.Equals(sha, StringComparison.OrdinalIgnoreCase)) { check.Close(); File.Delete(tmp); throw new InvalidDataException("The downloaded setup does not match GitHub's checksum"); }
                     }
                     System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(tmp, "--silent-update") { UseShellExecute = true });
                     Application.Current.Shutdown();

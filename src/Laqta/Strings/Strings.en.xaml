@@ -205,6 +205,7 @@
     <s:String x:Key="S_UpdTitle">Laqta update</s:String>
     <s:String x:Key="S_UpdHeader">A new version is available: {0}</s:String>
     <s:String x:Key="S_UpdWhy">Why update and what changed:</s:String>
+    <s:String x:Key="S_NoPicture">There is no picture to save. The game window may have been minimised.</s:String>
     <s:String x:Key="S_UpdNoNotes">No release notes were provided.</s:String>
     <s:String x:Key="S_UpdGet">Download update</s:String>
     <s:String x:Key="S_UpdLater">Later</s:String>

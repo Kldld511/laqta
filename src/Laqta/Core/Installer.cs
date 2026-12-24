@@ -1,4 +1,6 @@
-﻿using System.Diagnostics;
+﻿using System.Text;
+using System.Runtime.InteropServices;
+using System.Diagnostics;
 using Microsoft.Win32;
 
 namespace Laqta.Core;
@@ -235,21 +237,46 @@ public static class Installer
         }
     }
 
+    // WScript.Shell cannot save to a path with Arabic letters (e.g. a desktop folder named in Arabic), so the shell's own Unicode interface is used.
     private static void CreateShortcut(string link, string exe, string dir)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(link)!);
-        var type = Type.GetTypeFromProgID("WScript.Shell") ?? throw new InvalidOperationException("WScript.Shell is not available");
-        dynamic shell = Activator.CreateInstance(type)!;
+        var shell = (IShellLinkW)new ShellLinkCom();
         try
         {
-            dynamic lnk = shell.CreateShortcut(link);
-            lnk.TargetPath = exe;
-            lnk.WorkingDirectory = dir;
-            lnk.IconLocation = exe + ",0";
-            lnk.Description = "Laqta";
-            lnk.Save();
+            shell.SetPath(exe);
+            shell.SetWorkingDirectory(dir);
+            shell.SetIconLocation(exe, 0);
+            shell.SetDescription("Laqta");
+            ((System.Runtime.InteropServices.ComTypes.IPersistFile)shell).Save(link, true);
         }
-        finally { System.Runtime.InteropServices.Marshal.FinalReleaseComObject(shell); }
+        finally { Marshal.FinalReleaseComObject(shell); }
+    }
+
+    [ComImport, Guid("00021401-0000-0000-C000-000000000046")]
+    private class ShellLinkCom { }
+
+    [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("000214F9-0000-0000-C000-000000000046")]
+    private interface IShellLinkW
+    {
+        void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder file, int max, IntPtr data, uint flags);
+        void GetIDList(out IntPtr list);
+        void SetIDList(IntPtr list);
+        void GetDescription([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder name, int max);
+        void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string name);
+        void GetWorkingDirectory([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder dir, int max);
+        void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string dir);
+        void GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder args, int max);
+        void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string args);
+        void GetHotkey(out short key);
+        void SetHotkey(short key);
+        void GetShowCmd(out int show);
+        void SetShowCmd(int show);
+        void GetIconLocation([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder icon, int max, out int index);
+        void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string icon, int index);
+        void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string path, uint reserved);
+        void Resolve(IntPtr window, uint flags);
+        void SetPath([MarshalAs(UnmanagedType.LPWStr)] string file);
     }
 
     private static void TryDelete(string file)

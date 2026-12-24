@@ -738,7 +738,9 @@ public sealed class CaptureEngine : IDisposable
             var end = i + 1 < segs.Count ? segs[i + 1].Start : DateTime.MaxValue;
             if (end > from && segs[i].Start < to) chosen.Add(segs[i]);
         }
-        if (chosen.Count == 0) throw new InvalidOperationException("Nothing captured yet");
+        // A captured window gives no frames while it is minimised, so its segments stay empty and there is nothing to save.
+        chosen.RemoveAll(s => { try { using var f = new FileStream(s.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); return f.Length < 188 * 4; } catch { return true; } });
+        if (chosen.Count == 0) throw new NoPictureException();
 
         var first = chosen[0].Start;
         // Keyframes sit on whole seconds from the start of a segment (GOP = 1 s), so cut on a whole
@@ -777,6 +779,9 @@ public sealed class CaptureEngine : IDisposable
         }
         finally { try { File.Delete(listPath); } catch { } }
     }
+
+    /// <summary>Nothing was captured in the time asked for.</summary>
+    public sealed class NoPictureException() : InvalidOperationException("Nothing was captured in this time");
 
     /// <summary>The buffer is deleted later, so when an export fails the raw segments are joined into a
     /// playable .ts file next to where the clip would have been.</summary>

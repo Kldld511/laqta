@@ -419,9 +419,9 @@ public partial class MainWindow : Window
         catch (FileNotFoundException) { _error = Loc.T("S_NoFfmpeg"); ToastWindow.Show("", Loc.T("S_Error"), null, ToastWindow.Tone.Record); }
         catch (Exception ex)
         {
-            _error = ex.Message;
+            _error = ex is CaptureEngine.NoPictureException ? Loc.T("S_NoPicture") : ex.Message;
             Log.Write("Record toggle failed: " + ex);
-            ToastWindow.Show("", Loc.T("S_Error"), null, ToastWindow.Tone.Record);
+            ToastWindow.Show("", Loc.T("S_Error"), ex is CaptureEngine.NoPictureException ? Loc.T("S_NoPicture") : null, ToastWindow.Tone.Record);
         }
         finally { _togglingRecord = false; UpdateStatus(); }
     }
@@ -448,7 +448,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             Log.Write("Replay save failed: " + ex);
-            ToastWindow.Show("", Loc.T("S_Error"), null, ToastWindow.Tone.Record);
+            ToastWindow.Show("", Loc.T("S_Error"), ex is CaptureEngine.NoPictureException ? Loc.T("S_NoPicture") : null, ToastWindow.Tone.Record);
             return null;
         }
         finally { _savingReplay = false; }
