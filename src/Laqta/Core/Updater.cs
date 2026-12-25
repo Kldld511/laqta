@@ -91,6 +91,8 @@ public static class Updater
     {
         if (offer.Setup == null || offer.Sha256 == null) throw new InvalidDataException("The release has no setup with a checksum");
         using var http = Web(TimeSpan.FromMinutes(15));
+        // Setups of earlier updates (170 MB each) are not needed any more. One that is still running stays.
+        foreach (var old in Directory.GetFiles(Path.GetTempPath(), "LaqtaSetup-*.exe")) try { File.Delete(old); } catch { }
         var tmp = Path.Combine(Path.GetTempPath(), $"LaqtaSetup-{Guid.NewGuid():N}.exe");
         try
         {
@@ -155,7 +157,7 @@ public static class Updater
                 {
                     // Not the file GitHub lists: stop here and say so.
                     Log.Write("Update refused: " + ex.Message);
-                    get.Content = Loc.T("S_UpdGet"); later.IsEnabled = skip.IsEnabled = true;
+                    get.Content = Loc.T("S_UpdGet"); get.IsEnabled = later.IsEnabled = skip.IsEnabled = true;
                     MessageBox.Show(win, Loc.T("S_UpdChanged"), Loc.T("S_UpdTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
