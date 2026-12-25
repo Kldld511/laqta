@@ -10,6 +10,16 @@ namespace Laqta.Core;
 public static class Updater
 {
     private const string Repo = "Kldld511/laqta";
+    private const string Asset = "LaqtaSetup.exe";
+    private const long MaxSize = 600L << 20;
+#if TESTKEY
+    private static readonly string Api = Environment.GetEnvironmentVariable("LAQTA_TEST_SERVER") + "latest", Downloads = Environment.GetEnvironmentVariable("LAQTA_TEST_SERVER")!;
+#else
+    private const string Api = $"https://api.github.com/repos/{Repo}/releases/latest", Downloads = $"https://github.com/{Repo}/releases/download/";
+#endif
+
+    /// <summary>What a release offers: the setup, GitHub's checksum of it, and the developer's signature.</summary>
+    public sealed record Offer(string Tag, Version Version, string Notes, string Page, string? Setup, string? Sha256, string? Signature);
     private static string SkipFile => Path.Combine(AppPaths.DataDir, "update-skip.txt");
 
     /// <summary>Shows a system notification (title, text, what a click does). Set by the main window, which owns the tray icon.</summary>
@@ -28,42 +38,92 @@ public static class Updater
         }
         try
         {
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("Laqta-updater");
-            var json = await http.GetStringAsync($"https://api.github.com/repos/{Repo}/releases/latest");
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-            string tag = root.GetProperty("tag_name").GetString() ?? "";
-            string url = root.GetProperty("html_url").GetString() ?? $"https://github.com/{Repo}/releases";
-            string notes = root.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "";
-            if (!Version.TryParse(tag.TrimStart('v', 'V'), out var latest)) return;
-            var cur = typeof(Updater).Assembly.GetName().Version ?? new Version(0, 0, 0);
-            var current = new Version(cur.Major, cur.Minor, Math.Max(cur.Build, 0));
-            if (latest <= current) return;
-            try { if (File.Exists(SkipFile) && File.ReadAllText(SkipFile).Trim() == tag) return; } catch { }
-            if (!url.StartsWith("https://github.com/")) return;
-            string? asset = null, sha = null;
-            if (root.TryGetProperty("assets", out var assets))
-                foreach (var a in assets.EnumerateArray())
-                {
-                    var name = a.GetProperty("name").GetString() ?? "";
-                    var dl = a.GetProperty("browser_download_url").GetString() ?? "";
-                    if (name.EndsWith("Setup.exe", StringComparison.OrdinalIgnoreCase) && dl.StartsWith("https://github.com/Kldld511/laqta/"))
-                    {
-                        asset = dl;
-                        sha = a.TryGetProperty("digest", out var dg) && dg.GetString() is { } d && d.StartsWith("sha256:") ? d[7..] : null;
-                    }
-                }
-            if (tag == _notified) return;
-            _notified = tag;
-            if (owner is { IsVisible: true } || Notify == null) Show(owner, tag, notes, url, asset, sha);
-            else Notify(Loc.T("S_UpdTitle"), string.Format(Loc.T("S_UpdToast"), tag), () => Show(null, tag, notes, url, asset, sha));
+            var offer = await FindAsync();
+            if (offer == null) return;
+            try { if (File.Exists(SkipFile) && File.ReadAllText(SkipFile).Trim() == offer.Tag) return; } catch { }
+            if (offer.Tag == _notified) return;
+            _notified = offer.Tag;
+            if (owner is { IsVisible: true } || Notify == null) Show(owner, offer);
+            else Notify(Loc.T("S_UpdTitle"), string.Format(Loc.T("S_UpdToast"), offer.Tag), () => Show(null, offer));
         }
         catch (Exception ex) { Log.Write("Update check: " + ex.Message); }
     }
 
-    private static void Show(Window? owner, string tag, string notes, string url, string? asset, string? sha)
+    private static HttpClient Web(TimeSpan timeout)
     {
+        var http = new HttpClient { Timeout = timeout };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("Laqta-updater");
+        return http;
+    }
+
+    /// <summary>The newest release if it is newer than this copy, otherwise null.</summary>
+    public static async Task<Offer?> FindAsync()
+    {
+        using var http = Web(TimeSpan.FromSeconds(12));
+        using var doc = JsonDocument.Parse(await http.GetStringAsync(Api));
+        var root = doc.RootElement;
+        string tag = root.GetProperty("tag_name").GetString() ?? "";
+        string notes = root.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "";
+        if (!Version.TryParse(tag.TrimStart('v', 'V'), out var v)) return null;
+        var latest = new Version(v.Major, v.Minor, Math.Max(v.Build, 0));
+        var cur = typeof(Updater).Assembly.GetName().Version ?? new Version(0, 0, 0);
+        if (latest <= new Version(cur.Major, cur.Minor, Math.Max(cur.Build, 0))) return null;
+        string? setup = null, sha = null, sig = null;
+        if (root.TryGetProperty("assets", out var assets))
+            foreach (var a in assets.EnumerateArray())
+            {
+                var name = a.GetProperty("name").GetString() ?? "";
+                var dl = a.GetProperty("browser_download_url").GetString() ?? "";
+                if (!dl.StartsWith(Downloads, StringComparison.Ordinal)) continue;
+                if (name == Asset + ".sig") sig = dl;
+                if (name != Asset) continue;
+                setup = dl;
+                sha = a.TryGetProperty("digest", out var dg) && dg.GetString() is { } d && d.StartsWith("sha256:") ? d[7..] : null;
+            }
+        // The page address is built here, never taken from the answer.
+        return new Offer(tag, latest, notes, $"https://github.com/{Repo}/releases/tag/v{v}", setup, sha, sig);
+    }
+
+    /// <summary>
+    /// Downloads the setup and returns its path. Throws <see cref="InvalidDataException"/> unless it is exactly the file GitHub
+    /// lists and carries the developer's signature for this app, version and file name.
+    /// </summary>
+    public static async Task<string> DownloadAsync(Offer offer, Action<int> progress)
+    {
+        if (offer.Setup == null || offer.Sha256 == null || offer.Signature == null) throw new InvalidDataException("The release has no signed setup");
+        using var http = Web(TimeSpan.FromMinutes(15));
+        string signature;
+        using (var small = Web(TimeSpan.FromSeconds(20))) { small.MaxResponseContentBufferSize = 4096; signature = await small.GetStringAsync(offer.Signature); }
+        var tmp = Path.Combine(Path.GetTempPath(), $"LaqtaSetup-{Guid.NewGuid():N}.exe");
+        try
+        {
+            string hash;
+            using (var resp = await http.GetAsync(offer.Setup, HttpCompletionOption.ResponseHeadersRead))
+            {
+                resp.EnsureSuccessStatusCode();
+                long total = resp.Content.Headers.ContentLength ?? 0, got = 0;
+                await using var src = await resp.Content.ReadAsStreamAsync();
+                await using var dst = File.Create(tmp);
+                using var sha = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+                var buf = new byte[1 << 16]; int n;
+                while ((n = await src.ReadAsync(buf)) > 0)
+                {
+                    if ((got += n) > MaxSize) throw new InvalidDataException("The setup is larger than expected");
+                    await dst.WriteAsync(buf.AsMemory(0, n)); sha.AppendData(buf, 0, n);
+                    if (total > 0) progress((int)(got * 100 / total));
+                }
+                hash = Convert.ToHexString(sha.GetHashAndReset());
+            }
+            if (!hash.Equals(offer.Sha256, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("The downloaded setup does not match GitHub's checksum");
+            if (!Publisher.Signed("Laqta", offer.Version, Asset, hash, signature)) throw new InvalidDataException("The setup is not signed by the developer");
+            return tmp;
+        }
+        catch { try { File.Delete(tmp); } catch { } throw; }
+    }
+
+    private static void Show(Window? owner, Offer offer)
+    {
+        var (tag, notes, url) = (offer.Tag, offer.Notes, offer.Page);
         var win = new Window
         {
             Title = Loc.T("S_UpdTitle"), Width = 500, SizeToContent = SizeToContent.Height, MaxHeight = 640, ResizeMode = ResizeMode.NoResize,
@@ -85,37 +145,22 @@ public static class Updater
         var skip = new Button { Content = Loc.T("S_UpdSkip"), Padding = new Thickness(18, 6, 18, 6) };
         get.Click += async (_, _) =>
         {
-            if (asset != null && Installer.IsRunningInstalledCopy)
+            if (offer.Setup != null && Installer.IsRunningInstalledCopy)
             {
                 get.IsEnabled = later.IsEnabled = skip.IsEnabled = false;
-                var ar = Loc.IsRtl;
                 try
                 {
-                    var tmp = Path.Combine(Path.GetTempPath(), "LaqtaSetup-update.exe");
-                    using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(15) };
-                    http.DefaultRequestHeaders.UserAgent.ParseAdd("Laqta-updater");
-                    using (var resp = await http.GetAsync(asset, HttpCompletionOption.ResponseHeadersRead))
-                    {
-                        resp.EnsureSuccessStatusCode();
-                        long total = resp.Content.Headers.ContentLength ?? 0, got = 0;
-                        await using var src = await resp.Content.ReadAsStreamAsync();
-                        await using var dst = File.Create(tmp);
-                        var buf = new byte[1 << 16]; int n;
-                        while ((n = await src.ReadAsync(buf)) > 0)
-                        {
-                            await dst.WriteAsync(buf.AsMemory(0, n)); got += n;
-                            if (total > 0) get.Content = (got * 100 / total) + "%";
-                        }
-                    }
-                    // Run it only if it is exactly the file GitHub has.
-                    if (sha != null)
-                    {
-                        await using var check = File.OpenRead(tmp);
-                        var hash = Convert.ToHexString(await System.Security.Cryptography.SHA256.HashDataAsync(check));
-                        if (!hash.Equals(sha, StringComparison.OrdinalIgnoreCase)) { check.Close(); File.Delete(tmp); throw new InvalidDataException("The downloaded setup does not match GitHub's checksum"); }
-                    }
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(tmp, "--silent-update") { UseShellExecute = true });
+                    var setup = await DownloadAsync(offer, p => get.Content = p + "%");
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(setup, "--silent-update") { UseShellExecute = true });
                     Application.Current.Shutdown();
+                    return;
+                }
+                catch (InvalidDataException ex)
+                {
+                    // Not the developer's file: stop here, and do not send the user to the page to get it by hand.
+                    Log.Write("Update refused: " + ex.Message);
+                    get.Content = Loc.T("S_UpdGet"); later.IsEnabled = skip.IsEnabled = true;
+                    MessageBox.Show(win, Loc.T("S_UpdUnsigned"), Loc.T("S_UpdTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
                 catch (Exception ex) { Log.Write("In-app update failed: " + ex.Message); get.IsEnabled = later.IsEnabled = skip.IsEnabled = true; get.Content = Loc.T("S_UpdGet"); }

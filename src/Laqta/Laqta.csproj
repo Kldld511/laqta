@@ -13,10 +13,12 @@
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
     <AssemblyName>Laqta</AssemblyName>
     <RootNamespace>Laqta</RootNamespace>
-    <Version>2.4.3</Version>
+    <Version>2.4.4</Version>
     <Product>Laqta</Product>
     <Description>Screen recorder with separate audio tracks and instant replay</Description>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- An environment variable cannot load extra code into the app -->
+    <StartupHookSupport>false</StartupHookSupport>
   </PropertyGroup>
 
   <ItemGroup>
@@ -28,6 +30,9 @@
     <!-- FFmpeg carried inside Laqta.exe (gzip) so the setup downloads nothing. Made by tools\make-setup.ps1, not in git. -->
     <EmbeddedResource Include="..\..\packaging\ffmpeg\ffmpeg.exe.gz" LogicalName="Laqta.ffmpeg.exe.gz"
                       Condition="Exists('..\..\packaging\ffmpeg\ffmpeg.exe.gz')" />
+    <!-- Where problem reports go. Not in git; without it the app opens a GitHub issue instead. -->
+    <EmbeddedResource Include="..\..\packaging\private\report-hook.txt" LogicalName="Laqta.report-hook.txt"
+                      Condition="Exists('..\..\packaging\private\report-hook.txt')" />
   </ItemGroup>
 
   <ItemGroup>

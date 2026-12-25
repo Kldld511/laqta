@@ -18,6 +18,7 @@ if ($Ffmpeg) {
     Set-Content (Join-Path (Split-Path $gz) "VERSION.txt") $version -Encoding utf8
     "FFmpeg packed: $version ({0:N1} MB)" -f ((Get-Item $gz).Length / 1MB)
 }
+if ((Get-Content (Join-Path $repo 'src\Laqta\Core\Publisher.cs') -Raw) -match '@PUBLIC-KEY@') { Write-Warning 'Publisher.cs has no public key yet: this build would refuse every update. Do not release it.' }
 if (-not (Test-Path $gz)) { throw "No FFmpeg to carry: run with -Ffmpeg <path to ffmpeg.exe>" }
 
 dotnet publish (Join-Path $repo "src\Laqta") -c Release -r win-x64 --self-contained true `

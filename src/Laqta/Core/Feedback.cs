@@ -16,7 +16,20 @@ public static class Feedback
 {
     /// <summary>Discord webhook that receives reports. Leave empty to fall back to opening a GitHub issue.
     /// Can also be set in report-webhook.txt next to Laqta.exe or inside the data folder.</summary>
-    private static readonly string BuiltInWebhook = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String("aHR0cHM6Ly9kaXNjb3JkLmNvbS9hcGkvd2ViaG9va3MvMTU4MTE1NTgxNDM5ODQ5Njg2OS9yQUExU3drWlVEWU1BZmVadkIyOTdYT2R2NXNGN2tGQW94TWVEaERNNFUzckZ6S3BsbE4zYmdmRUxsbVdQNWtVdVJEcg=="));
+    private static readonly string BuiltInWebhook = ReadBuiltIn();
+    /// <summary>The address is packed in by the release build from packaging/private (not in git), never written in the source.</summary>
+    private static string ReadBuiltIn()
+    {
+        try
+        {
+            using var s = typeof(Feedback).Assembly.GetManifestResourceStream("Laqta.report-hook.txt");
+            if (s == null) return "";
+            using var r = new StreamReader(s);
+            return Encoding.UTF8.GetString(Convert.FromBase64String(r.ReadToEnd().Trim()));
+        }
+        catch (FormatException) { return ""; }
+    }
+
     private const string IssuesUrl = "https://github.com/Kldld511/laqta/issues/new";
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
 
@@ -43,7 +56,9 @@ public static class Feedback
             using var fs = new FileStream(AppPaths.LogFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             using var sr = new StreamReader(fs);
             var all = sr.ReadToEnd().Split('\n');
-            return string.Join("\n", all.Skip(Math.Max(0, all.Length - lines)));
+            // The log has file paths; the Windows user name in them is nobody's business.
+            return string.Join("\n", all.Skip(Math.Max(0, all.Length - lines)))
+                .Replace(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "%USERPROFILE%", StringComparison.OrdinalIgnoreCase);
         }
         catch { return ""; }
     }

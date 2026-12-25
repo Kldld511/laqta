@@ -207,6 +207,8 @@ public static class PhoneServer
 
     private static async Task HandleAsync(HttpContext ctx)
     {
+        // Only this PC, the home network and Tailscale. Somebody on the internet is turned away before the key is even looked at.
+        if (!IsNearby(ctx.Connection.RemoteIpAddress)) { ctx.Abort(); return; }
         var s = _s;
         var path = ctx.Request.Path.Value ?? "/";
         var parts = path.Split('/', 3, StringSplitOptions.None); // "", key, rest
@@ -219,6 +221,10 @@ public static class PhoneServer
         var rest = parts[2];
         ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
         ctx.Response.Headers["Referrer-Policy"] = "no-referrer";
+        ctx.Response.Headers["X-Frame-Options"] = "DENY";
+        ctx.Response.Headers["Cross-Origin-Resource-Policy"] = "same-origin";
+        // The page may only talk to this server, whatever ends up in it.
+        ctx.Response.Headers["Content-Security-Policy"] = "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
         try
         {
@@ -240,6 +246,18 @@ public static class PhoneServer
             Log.Write($"Phone request {rest}: {ex.Message}");
             if (!ctx.Response.HasStarted) ctx.Response.StatusCode = 500;
         }
+    }
+
+    /// <summary>Private, link-local, loopback and Tailscale (100.64/10, fd7a::) addresses.</summary>
+    public static bool IsNearby(IPAddress? a)
+    {
+        if (a == null) return false;
+        if (a.IsIPv4MappedToIPv6) a = a.MapToIPv4();
+        if (IPAddress.IsLoopback(a)) return true;
+        if (a.AddressFamily == AddressFamily.InterNetworkV6) return a.IsIPv6LinkLocal || a.IsIPv6UniqueLocal;
+        var b = a.GetAddressBytes();
+        return b[0] == 10 || (b[0] == 172 && b[1] is >= 16 and <= 31) || (b[0] == 192 && b[1] == 168)
+            || (b[0] == 169 && b[1] == 254) || (b[0] == 100 && b[1] is >= 64 and <= 127);
     }
 
     private static bool KeyMatches(string given, string key) =>

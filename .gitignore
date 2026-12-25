@@ -5,3 +5,4 @@ publish/
 *.user
 .claude/
 packaging/ffmpeg/
+packaging/private/

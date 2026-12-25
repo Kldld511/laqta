@@ -8,17 +8,16 @@ namespace Laqta.Core;
 /// <summary>Downloads FFmpeg into the app's data folder on a PC that does not have it.</summary>
 public static class FfmpegInstaller
 {
-    /// <param name="Sha256">Either the expected hash itself or a URL that returns it.</param>
-    private record Source(string Zip, string? Sha256);
+    private record Source(string Zip, string Sha256);
 
     private static readonly Source[] Sources =
     {
-        // Same build as gyan.dev, served from GitHub (much faster). Hash as published on gyan.dev.
+        // One exact build from two places, GitHub first (much faster). Its hash, as published on gyan.dev, is written here:
+        // a file that differs is never run, whoever serves it.
         new("https://github.com/GyanD/codexffmpeg/releases/download/9.0.2/ffmpeg-9.0.2-essentials_build.zip",
             "60f467265b1e312373dbcd92200c2618a74850f98d3d078e94296bb3fa2047ba"),
-        new("https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip",
-            "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip.sha256"),
-        new("https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip", null),
+        new("https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.0.2-essentials_build.zip",
+            "60f467265b1e312373dbcd92200c2618a74850f98d3d078e94296bb3fa2047ba"),
     };
 
     public static string InstallDir => Path.Combine(AppPaths.DataDir, "ffmpeg");
@@ -88,14 +87,8 @@ public static class FfmpegInstaller
             {
                 Log.Write("FFmpeg setup: downloading " + src.Zip);
                 string hash = await DownloadAsync(http, src.Zip, zip, progress, ct);
-                if (src.Sha256 != null)
-                {
-                    var expected = src.Sha256.StartsWith("http")
-                        ? (await http.GetStringAsync(src.Sha256, ct)).Trim().Split(' ')[0]
-                        : src.Sha256;
-                    if (!expected.Equals(hash, StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidDataException("Checksum mismatch for " + src.Zip);
-                }
+                if (!src.Sha256.Equals(hash, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("Checksum mismatch for " + src.Zip);
                 await Task.Run(() => Extract(zip), ct);
                 if (!await RunsAsync(InstalledExe)) throw new InvalidDataException("Downloaded ffmpeg.exe does not run");
                 Log.Write("FFmpeg setup: installed to " + InstalledExe);
