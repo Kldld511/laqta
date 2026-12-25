@@ -209,7 +209,7 @@
     <s:String x:Key="S_UpdNoNotes">No release notes were provided.</s:String>
     <s:String x:Key="S_UpdGet">Download update</s:String>
     <s:String x:Key="S_UpdLater">Later</s:String>
-    <s:String x:Key="S_UpdUnsigned">The update was not installed because the file does not carry the developer's signature. Please do not download it by hand. Try again later or tell the developer.</s:String>
+    <s:String x:Key="S_UpdChanged">The update was not installed because the downloaded file does not match the original. Please try again in a while.</s:String>
     <s:String x:Key="S_UpdSkip">Skip this version</s:String>
     <s:String x:Key="S_ToastDiskLow">Disk space is low</s:String>
     <s:String x:Key="S_ToastDiskLowSub">Only {0} GB left. The recording may stop before you finish.</s:String>

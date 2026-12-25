@@ -12,14 +12,14 @@ public static class Updater
     private const string Repo = "Kldld511/laqta";
     private const string Asset = "LaqtaSetup.exe";
     private const long MaxSize = 600L << 20;
-#if TESTKEY
+#if TESTSERVER
     private static readonly string Api = Environment.GetEnvironmentVariable("LAQTA_TEST_SERVER") + "latest", Downloads = Environment.GetEnvironmentVariable("LAQTA_TEST_SERVER")!;
 #else
     private const string Api = $"https://api.github.com/repos/{Repo}/releases/latest", Downloads = $"https://github.com/{Repo}/releases/download/";
 #endif
 
-    /// <summary>What a release offers: the setup, GitHub's checksum of it, and the developer's signature.</summary>
-    public sealed record Offer(string Tag, Version Version, string Notes, string Page, string? Setup, string? Sha256, string? Signature);
+    /// <summary>What a release offers: the setup and GitHub's checksum of it.</summary>
+    public sealed record Offer(string Tag, Version Version, string Notes, string Page, string? Setup, string? Sha256);
     private static string SkipFile => Path.Combine(AppPaths.DataDir, "update-skip.txt");
 
     /// <summary>Shows a system notification (title, text, what a click does). Set by the main window, which owns the tray icon.</summary>
@@ -68,32 +68,29 @@ public static class Updater
         var latest = new Version(v.Major, v.Minor, Math.Max(v.Build, 0));
         var cur = typeof(Updater).Assembly.GetName().Version ?? new Version(0, 0, 0);
         if (latest <= new Version(cur.Major, cur.Minor, Math.Max(cur.Build, 0))) return null;
-        string? setup = null, sha = null, sig = null;
+        string? setup = null, sha = null;
         if (root.TryGetProperty("assets", out var assets))
             foreach (var a in assets.EnumerateArray())
             {
                 var name = a.GetProperty("name").GetString() ?? "";
                 var dl = a.GetProperty("browser_download_url").GetString() ?? "";
                 if (!dl.StartsWith(Downloads, StringComparison.Ordinal)) continue;
-                if (name == Asset + ".sig") sig = dl;
                 if (name != Asset) continue;
                 setup = dl;
                 sha = a.TryGetProperty("digest", out var dg) && dg.GetString() is { } d && d.StartsWith("sha256:") ? d[7..] : null;
             }
         // The page address is built here, never taken from the answer.
-        return new Offer(tag, latest, notes, $"https://github.com/{Repo}/releases/tag/v{v}", setup, sha, sig);
+        return new Offer(tag, latest, notes, $"https://github.com/{Repo}/releases/tag/v{v}", setup, sha);
     }
 
     /// <summary>
     /// Downloads the setup and returns its path. Throws <see cref="InvalidDataException"/> unless it is exactly the file GitHub
-    /// lists and carries the developer's signature for this app, version and file name.
+    /// lists for this release.
     /// </summary>
     public static async Task<string> DownloadAsync(Offer offer, Action<int> progress)
     {
-        if (offer.Setup == null || offer.Sha256 == null || offer.Signature == null) throw new InvalidDataException("The release has no signed setup");
+        if (offer.Setup == null || offer.Sha256 == null) throw new InvalidDataException("The release has no setup with a checksum");
         using var http = Web(TimeSpan.FromMinutes(15));
-        string signature;
-        using (var small = Web(TimeSpan.FromSeconds(20))) { small.MaxResponseContentBufferSize = 4096; signature = await small.GetStringAsync(offer.Signature); }
         var tmp = Path.Combine(Path.GetTempPath(), $"LaqtaSetup-{Guid.NewGuid():N}.exe");
         try
         {
@@ -115,7 +112,6 @@ public static class Updater
                 hash = Convert.ToHexString(sha.GetHashAndReset());
             }
             if (!hash.Equals(offer.Sha256, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("The downloaded setup does not match GitHub's checksum");
-            if (!Publisher.Signed("Laqta", offer.Version, Asset, hash, signature)) throw new InvalidDataException("The setup is not signed by the developer");
             return tmp;
         }
         catch { try { File.Delete(tmp); } catch { } throw; }
@@ -157,10 +153,10 @@ public static class Updater
                 }
                 catch (InvalidDataException ex)
                 {
-                    // Not the developer's file: stop here, and do not send the user to the page to get it by hand.
+                    // Not the file GitHub lists: stop here and say so.
                     Log.Write("Update refused: " + ex.Message);
                     get.Content = Loc.T("S_UpdGet"); later.IsEnabled = skip.IsEnabled = true;
-                    MessageBox.Show(win, Loc.T("S_UpdUnsigned"), Loc.T("S_UpdTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show(win, Loc.T("S_UpdChanged"), Loc.T("S_UpdTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
                 catch (Exception ex) { Log.Write("In-app update failed: " + ex.Message); get.IsEnabled = later.IsEnabled = skip.IsEnabled = true; get.Content = Loc.T("S_UpdGet"); }

@@ -209,7 +209,7 @@
     <s:String x:Key="S_UpdNoNotes">ما فيه ملاحظات لهذا الإصدار.</s:String>
     <s:String x:Key="S_UpdGet">تحميل التحديث</s:String>
     <s:String x:Key="S_UpdLater">لاحقًا</s:String>
-    <s:String x:Key="S_UpdUnsigned">ما ركّبت التحديث لأن الملف ما عليه توقيع المطوّر. لا تنزّله من يدك، وجرّب بعدين أو بلّغ المطوّر.</s:String>
+    <s:String x:Key="S_UpdChanged">ما ركّبت التحديث لأن الملف اللي نزل ما يطابق الأصلي. جرّب مرة ثانية بعد شوي.</s:String>
     <s:String x:Key="S_UpdSkip">تخطي هذه النسخة</s:String>
     <s:String x:Key="S_ToastDiskLow">المساحة قليلة على القرص</s:String>
     <s:String x:Key="S_ToastDiskLowSub">باقي {0} جيجا فقط. المقطع ممكن يوقف قبل ما تخلص.</s:String>
